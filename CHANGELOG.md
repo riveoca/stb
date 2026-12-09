@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-09
+
 ### Añadido
 
 - El juego en la barra de tareas de Ubuntu: vista mínima en la fila del dock y vista completa encima de él, con la
@@ -19,3 +21,6 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 - Herramientas de arte en `tools/pixel/`.
 - README en español e inglés, licencia, CI (compilación y pruebas), Release con el `.deb`, Dependabot y plantillas
   de issues y PR.
+
+[1.0.0]: https://github.com/riveoca/stb/releases/tag/v1.0.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.0.0...HEAD
