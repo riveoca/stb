@@ -1,0 +1,326 @@
+# STB — Documento de diseño
+
+> Juego idle de rol que vive en la barra de tareas (la fila del dock de Ubuntu). Un grupo de aventureros sube,
+> piso a piso, una torre flotante de 100 pisos. Proyecto personal, reescrito desde cero; `taskbar-legion` es solo
+> una referencia de cómo resolver cosas (motor, ventana superpuesta, guardado).
+
+Este documento es la fuente de verdad del diseño. Cuando algo cambie, se cambia aquí primero.
+
+---
+
+## 1. Ambientación
+
+**La Torre.** Un castillo de cien pisos flota sobre un mar de nubes. Cada piso es un mundo entero: su ciudad, sus
+campos, sus mazmorras y, en lo más alto, el laberinto que lleva a la sala del jefe. Solo derrotando al jefe de un
+piso se abre la escalera al siguiente.
+
+**Los aventureros.** Miles de jugadores quedaron atrapados dentro de este mundo virtual; la única salida es llegar
+a la cima. La mayoría se quedó en las ciudades de los primeros pisos. Unos pocos forman la **primera línea**: los
+grupos que van abriendo pisos nuevos. El jugador dirige uno de esos grupos.
+
+**Tono.** Aventura con algo de peso: los pisos se abren con esfuerzo, el grupo crece, hay compañeros que van y
+vienen. Nada de magia ofensiva: todo es acero y **habilidades de arma** (golpes especiales que se cargan con el
+combate).
+
+Los nombres de pisos, ciudades, jefes y personajes son propios de STB (ver §9 — se generan o se escriben aquí).
+
+---
+
+## 2. Bucle de juego: dos modos
+
+El juego tiene **dos modos**. Se cambia de uno a otro desde la ciudad.
+
+### Modo farmeo (pasivo)
+
+Como un idle clásico: el grupo pelea solo, sin pedirte nada, mientras trabajas.
+
+- Solo en **pisos y zonas ya abiertos**. **No avanza** pisos, laberintos ni historia.
+- Sirve para lo que sostiene la subida: **oro**, **materiales** y **componentes** para fabricar armas y equipo
+  (§7b), y algo de XP.
+- **No es seguro del todo.** El grupo intenta retirarse a la ciudad cuando las cosas se ponen feas, pero la
+  retirada puede fallar y alguien puede morir — también tu personaje. El riesgo depende de cómo esté preparado el
+  grupo (§4d): farmear un piso fácil con buen equipo es casi seguro; uno exigente con el equipo roto, no.
+- **Sin conexión:** al volver a abrir el juego se calcula lo que se farmeó mientras estaba cerrado (con un límite).
+
+### Modo activo (la subida)
+
+Lo único que **avanza** la torre: explorar el laberinto, abrir la sala del jefe, derrotarlo y seguir la historia.
+
+- El combate sigue siendo automático, pero cada cierto tiempo surge una **decisión** y aparecen **botones** en el
+  panel (también en la vista mínima, que se ilumina para avisarte).
+- Decisiones rápidas (las complejas — estadísticas, equipo, quién va en el grupo — se hacen en la vista completa):
+
+| Momento | Botones de ejemplo |
+|---|---|
+| Bifurcación en el laberinto | Izquierda · Derecha · Volver |
+| Alguien con poca vida | Poción · Cambiar a retaguardia · Aguantar |
+| Trampa o cofre sospechoso | Abrir · Desactivar (si hay daga) · Ignorar |
+| Monstruo raro / grupo grande | Atacar · Rodear · Huir |
+| Puerta del jefe | Entrar · Retirarse a la ciudad |
+| Jefe en furia | Habilidad de arma ahora · Defender · Retirada |
+
+- *Propuesta:* mientras una decisión espera, **el combate se pausa** (nada pasa por no estar mirando); si la
+  pregunta lleva un reloj (p. ej. un golpe avisado del jefe), se elige la opción prudente al acabarse.
+- Aquí la muerte es **real** (§4c).
+
+```
+            ┌─────────── MODO FARMEO (pasivo, seguro) ───────────┐
+            │ pisos abiertos → oro · materiales · componentes · XP │
+            └──────────────────────────┬──────────────────────────┘
+                                       ▼
+   Ciudad: herrería (fabricar) · taberna (reclutar) · misiones · equipar · posada
+                                       ▲
+            ┌──────────────────────────┴──────────────────────────┐
+            │ MODO ACTIVO (decisiones, muerte permanente)          │
+            │ laberinto → sala del jefe → piso siguiente · historia │
+            └──────────────────────────────────────────────────────┘
+```
+
+### Encuentros (modo activo)
+
+**Dónde pasa cada cosa.** El grupo siempre está en un sitio: la **ciudad** del piso o el **campo**. Cada salida
+empieza en la ciudad (posada, mercado, gremio) y después sale al campo, donde vienen las oleadas. En la ciudad no hay
+monstruos ni nada hostil espontáneo: solo gente y recados (rumores de taberna que apuntan lugares en el mapa,
+encargos del gremio, carteristas, maestra de armas, templo, y mercaderes, herreros, juglares, voluntarios o riñas del
+grupo). Cada encuentro dice dónde puede salir (`where`, por defecto el campo); si alguno intentara una emboscada
+dentro de la ciudad, la guardia lo impide. Ritmo de pruebas: 40 s en la ciudad, una tirada cada 4 s. Más adelante
+(fase 3) habrá más tipos de zona (bosque, pantano, mazmorra…) con sus propios eventos.
+
+Entre oleadas, de vez en cuando (≈ 15 % por oleada, nunca seguidos) pasa algo en el camino y el grupo se para a
+decidir. Son **datos** (`src/data/encounters.ts`): añadir uno nuevo no toca el motor.
+
+- **Rutas:** bifurcaciones (ruta salvaje: más peligro y más oro durante varias oleadas · camino principal · atajo
+  arriesgado), niebla, rastros.
+- **Lugares:** ruinas, criptas, cuevas, santuarios, pozos, cofres.
+- **Naturaleza:** ríos crecidos, hierbas, fogatas.
+- **Gente (NPC):** mercader, herrera, ermitaño, juglar, bandidos, heridos, voluntarios, duelos, un niño perdido.
+- **El propio grupo:** discusiones entre compañeros (alguien puede marcharse).
+- **Cadenas:** un resultado puede llevar a otro encuentro (ruinas → cripta, cueva → fondo de la cueva, niño →
+  aldea agradecida, camino principal → alguien que pasa).
+- **Variedad:** nombres de personas, lugares y objetos se generan al azar (`src/data/names.ts`).
+- **Pruebas de habilidad** (fuerza · agilidad · saber · carisma): las intenta el más indicado del grupo; la
+  probabilidad sale del nivel frente a la zona, el arma, los rasgos y el estado del equipo, y **siempre queda entre
+  el 15 % y el 85 %**: difícil, nunca imposible. El botón muestra la probabilidad.
+- **Efectos:** oro, pociones, vida, experiencia, reparar o mejorar equipo, efectos durante N oleadas (rutas,
+  bendiciones, maldiciones, fama), emboscadas, reclutas que se unen (máx. 5) o compañeros que se van.
+- La mayoría de los fallos hieren sin matar; los que pueden matar (trampas, derrumbes) lo dicen en el botón.
+- **Todo tiene reloj** (20 s por defecto; 15 s los bandidos y los grupos grandes). Si no respondes, el encuentro
+  sigue solo: los lugares se apuntan en el mapa, el camino sigue, y **la gente reacciona según su personalidad**.
+- **Personalidades** (`src/data/moods.ts`): violento · orgulloso · cobarde · codicioso · amable · astuto. Cambian
+  las probabilidades al hablar, lo que pasa al esperar (un retador violento ataca, uno orgulloso se burla y da mala
+  fama, uno cobarde se va; un bandido codicioso cobra el doble; un mercader astuto os roba; un herido astuto
+  fingía) y el rasgo con el que llega un recluta.
+- **Variantes:** los títulos se dicen de varias maneras y los nombres se generan, para que no se repita.
+- **Lugares a los que volver:** cofres, ruinas, criptas, cuevas y mazmorras se pueden dejar para luego («Volver
+  luego», o solos si no respondes). Quedan en el **mapa** del piso (vista completa → Mapa). «Volver» pone al grupo
+  en camino: tras la oleada puede pasar algo por el camino, y al llegar el sitio **puede haber cambiado**: igual,
+  saqueado, con monstruos dentro, con otro grupo de aventureros (que reaccionan según su personalidad) o derrumbado.
+  El mapa se conserva de batalla en batalla y se pierde si muere tu personaje.
+- **Mazmorras:** sala a sala (monstruos, trampas, tesoro, altar, bifurcación); cada sala más honda es más dura; en
+  la quinta, un guardián y su tesoro. Se puede salir y volver más tarde a la sala donde se dejó.
+
+---
+
+## 3. Los pisos
+
+Cada piso es un **mundo** con zonas:
+
+| Zona | Qué hay | Notas |
+|---|---|---|
+| **Ciudad** | Tablón de misiones, taberna (reclutar), tienda, posada (curar) | Segura: no hay combate |
+| **Campos** | Monstruos comunes, recolección | Buenas para subir de nivel |
+| **Mazmorra** (0–2 por piso) | Monstruos más duros, cofres, un mini-jefe | Mejor botín |
+| **Laberinto** | Camino al jefe; hay que **explorarlo** (barra de progreso) | Al 100 % se abre la sala del jefe |
+| **Sala del jefe** | El jefe de piso | Una vez derrotado, queda abierta la escalera |
+
+- **Jefes de piso:** uno por piso. Cada **10 pisos**, un jefe de **muro** mucho más duro (pisos 10, 20 … 100).
+- **Tema por tramos de 10 pisos** (bioma, paleta y monstruos): praderas, bosque, desierto, ciénaga, montaña,
+  ciudad en ruinas, hielo, volcán, cristal, y la cima.
+- **Volver atrás:** se puede ir a cualquier piso ya abierto (para farmear, hacer misiones o reclutar).
+- **Escala:** la dificultad sube de forma continua piso a piso, con saltos en los muros. Sin modos de dificultad
+  aparte: es una sola subida larga hasta el piso 100.
+
+---
+
+## 4. Aventureros y reclutamiento
+
+### 4a. Tu personaje
+
+Al empezar creas a **tu personaje** (nombre, aspecto y arma inicial). Va siempre en el grupo y es el único que no
+se puede despedir. **Si muere, la partida termina** (§4c).
+
+### 4b. Compañeros
+
+**Grupo activo:** hasta **5** (tu personaje + 4). **Plantilla:** más (empieza en 8 plazas; se amplía).
+
+**Reclutar** (taberna de cada ciudad): aparecen candidatos **aleatorios** que se renuevan cada cierto tiempo.
+Cada candidato tiene:
+
+- **Arma** (define su papel y sus habilidades): espada y escudo (tanque) · espada a una mano · estoque · daga ·
+  espadas dobles · hacha · lanza · maza (apoyo/curación con objetos y gritos de ánimo).
+- **Rareza:** común · poco común · raro · épico · legendario (más estadísticas base y más rasgos).
+- **Rasgos** (1–3): pequeños modificadores con personalidad — *Madrugador*, *Temerario*, *Avaricioso*,
+  *Leal*, *Cobarde*… (unos buenos, otros con pega).
+- **Nivel** cercano al piso donde se recluta.
+- **Coste** de contratación en monedas.
+
+**Despedir** a alguien libera la plaza. **Moral** (opcional, fase posterior): rasgos y derrotas la suben o bajan.
+
+### 4c. La muerte es permanente
+
+- Un **compañero** que muere **desaparece para siempre**. *Propuesta:* su equipo se pierde con él, salvo lo que
+  el grupo consiga recoger si gana el combate.
+- Si muere **tu personaje**, **la partida termina y se empieza desde cero**.
+- **Monumento** en la ciudad del piso 1: la lista de los caídos (nombre, piso, qué los mató).
+- Herramientas para no morir: retirarse, pociones, la posada, cambiar posiciones, rasgos como *Cobarde* (huye
+  antes) o *Temerario* (no huye nunca).
+- **Al empezar de cero no se conserva nada**, salvo el **Monumento** de todas las partidas.
+- La muerte puede pasar en **los dos modos** (en el farmeo, según el riesgo de §4d).
+
+### 4d. Riesgo
+
+Cada combate tiene un **riesgo** que el juego calcula y muestra (seguro · bajo · medio · alto · mortal), a partir de:
+
+| Factor | Efecto |
+|---|---|
+| **Nivel** del grupo frente al del piso/zona | El más importante |
+| **Equipo** (poder) | Mejor equipo, menos riesgo |
+| **Estado del equipo** (durabilidad) | El equipo se desgasta al combatir; roto rinde mucho menos. Se repara en la herrería |
+| **Salud** al entrar y entre combates | Se recupera en la posada o con pociones |
+| **Composición** del grupo | Sin tanque o sin curación, sube |
+| **Rasgos** | *Cobarde* se retira antes; *Temerario* nunca |
+
+- La retirada automática se intenta al bajar de cierto umbral de vida; su éxito depende de lo mismo.
+- En modo farmeo puedes fijar una **política de retirada** (prudente · normal · arriesgada): más prudente, menos
+  botín pero menos muertes.
+
+---
+
+## 5. Combate
+
+- Automático y **determinista** (misma semilla + mismas acciones = mismo resultado): se puede probar con tests y
+  calcular el progreso sin conexión.
+- Posiciones: **vanguardia** (recibe la mayoría de golpes) y **retaguardia**.
+- Cada arma trae **2–3 habilidades de arma** que se cargan con los golpes y se lanzan solas.
+- Estadísticas: vida, ataque, defensa, velocidad, crítico, esquiva.
+- Los jefes tienen **patrones** (golpe en área avisado, fase de furia, invocar ayudantes).
+
+---
+
+## 6. Misiones
+
+Tablón en cada ciudad, con 3–5 misiones que rotan:
+
+| Tipo | Ejemplo |
+|---|---|
+| Caza | Derrota 40 lobos en los Campos del piso 3 |
+| Recolección | Trae 10 hierbas (caen de monstruos o se recolectan) |
+| Exploración | Explora el 50 % del laberinto |
+| Mazmorra | Limpia la mazmorra del piso |
+| Escolta / encargo | (fase posterior) |
+
+Recompensas: monedas, XP, objetos, **fichas de reclutamiento** (candidatos de mayor rareza) y, a veces, plazas
+extra en la plantilla. Hay **misiones de historia** (fijas) que acompañan la subida y explican el mundo.
+
+---
+
+## 7. Botín y equipo
+
+- Ranuras: arma · armadura · accesorio (×2).
+- Rarezas como los aventureros; afijos aleatorios por rareza.
+- El arma decide qué habilidades tiene el aventurero; no se puede equipar un tipo de arma que no sea el suyo.
+- **Durabilidad:** cada pieza se desgasta al combatir y rinde menos al romperse; se repara en la herrería (oro y
+  materiales).
+- Cofres en mazmorras y de jefes; tienda en cada ciudad (inventario según el piso).
+
+## 7b. Fabricación
+
+La **herrería** de cada ciudad convierte lo farmeado en equipo. Es la forma principal de equiparse para la subida.
+
+- **Materiales** (caen en modo farmeo, según el bioma del piso): mineral, cuero, madera, cristal, partes de
+  monstruo… Cuanto más alto el piso, mejores materiales.
+- **Componentes:** piezas intermedias que se fabrican con materiales (hoja, empuñadura, placa, refuerzo, engarce).
+- **Recetas:** arma o pieza de equipo = componentes + oro. Se desbloquean al abrir pisos y con misiones.
+- **Calidad** del resultado con algo de azar (rareza y afijos), mejor con mejores componentes.
+- Desmontar equipo devuelve parte de los componentes.
+
+---
+
+## 8. Interfaz (siempre en la barra de tareas)
+
+**Vista mínima** (por defecto): una banda de 52 px de alto en la fila del dock, **de borde a borde de la pantalla**,
+del mismo color que el dock, que queda encima en el centro: se ve como una sola barra.
+- **Izquierda:** piso, oleada, oro, pociones, riesgo, efectos activos y acciones (Activo/Farmeo, Mapa, Ampliar);
+  cuando hay una decisión, su título, su reloj y sus botones (con la probabilidad), y el borde se ilumina.
+- **Derecha:** el combate. Un clic sobre él abre la vista completa.
+- Cada lado deja libre el centro (se calcula con un ancho aproximado del dock, `COMPACT.dockSpan`).
+
+**Vista completa:** la franja grande del combate anclada sobre el dock, y encima los paneles:
+
+| Panel | Contenido |
+|---|---|
+| Grupo | Los 5 activos, equipo, habilidades, posiciones |
+| Plantilla | Todos los reclutados; mover al grupo / despedir |
+| Taberna | Candidatos para reclutar |
+| Misiones | Tablón del piso y misiones activas |
+| Inventario | Objetos y cofres |
+| Torre | Mapa de pisos y zonas; viajar |
+| Ajustes | Idioma, sonido, escala, vista mínima |
+
+Icono en la bandeja del sistema: mostrar/ocultar · vista mínima/completa · salir.
+
+Textos en **español** (inglés opcional más adelante).
+
+---
+
+## 9. Contenido original
+
+- Nombres de pisos, ciudades y jefes: se escriben en `src/data/` (y, para los pisos sin escribir, se generan a
+  partir del bioma).
+- Aventureros reclutables: nombres generados (listas de nombres y apellidos propios).
+- Arte: **fase 1** con figuras sencillas generadas por código; **desde la fase 2**, provisionalmente, los sprites
+  de `taskbar-legion` (licencia PolyForm Noncommercial: uso personal no comercial, conservando su aviso en
+  `CREDITOS.md`). Más adelante, arte propio.
+
+---
+
+## 10. Técnica
+
+- **Tauri 2** (ventana de escritorio) + **TypeScript** + **Vite**; **Pixi.js** para la franja de combate;
+  **React** para los paneles; **Zustand** para el estado de la interfaz.
+- `src/sim/` y `src/data/`: **biblioteca pura** (sin Pixi, React ni Tauri), determinista, con RNG con semilla.
+  Se prueba con **Vitest** en Node.
+- `src/platform/`: todo lo de escritorio (ventana, dock, clics, bandeja), siempre detrás de `isTauri()`.
+- Linux (GNOME + XWayland): región de entrada exacta para los clics, ventana tipo *dock* con espacio reservado,
+  vista mínima en la fila del dock. Portado del trabajo hecho sobre `taskbar-legion`.
+- Guardado en un archivo JSON en la carpeta de datos de la app, con versión de esquema.
+- Seguridad: CSP estricta, permisos de sistema de archivos solo a la carpeta de la app, sin red.
+
+---
+
+## 11. Plan por fases
+
+| Fase | Entregable | Se prueba con |
+|---|---|---|
+| **1. Esqueleto** | App Tauri que abre la franja en el dock (vista mínima y completa), bandeja, clics que pasan | La app abierta en el dock |
+| **2. Motor** | Simulación determinista: grupo de 1–5 contra oleadas, XP, niveles, muerte permanente, retirada | Tests + franja con los sprites provisionales |
+| **3. Torre y modos** | Pisos, zonas, laberinto, jefe de piso; modo farmeo y modo activo con decisiones | Tests + subir del piso 1 al 2 |
+| **4. Reclutamiento** | Taberna, candidatos aleatorios, plantilla, rasgos | Paneles + tests de generación |
+| **5. Misiones** | Tablón, tipos de misión, recompensas, misiones de historia | Paneles + tests |
+| **6. Botín y fabricación** | Objetos, rarezas, afijos, cofres, tienda, materiales, herrería | Paneles + tests |
+| **7. Guardado** | Guardar/cargar, progreso sin conexión | Cerrar y abrir |
+| **8. Arte y sonido** | Pixel art propio por bioma, efectos | Capturas |
+| **9. Equilibrio** | Curva de dificultad de los 100 pisos, simulador de progreso | Simulaciones |
+
+---
+
+## 12. Preguntas abiertas
+
+1. ~~¿El modo farmeo es seguro?~~ **Decidido:** se puede morir; depende del riesgo (§4d).
+2. ~~¿Qué se conserva al morir tu personaje?~~ **Decidido:** nada salvo el Monumento.
+3. **¿El combate se pausa mientras espera una decisión?** Propuesta: sí, salvo decisiones con reloj.
+4. **¿Cómo se crea tu personaje?** Propuesta: nombre + arma inicial + aspecto sencillo (paleta).
+5. **Ritmo de los encuentros.** Ahora salen a menudo (≈ 15 % por oleada, mínimo 4 oleadas entre uno y otro: uno
+   cada ~30 s) **solo para las pruebas**. Para la versión final, bajarlo (propuesta: ≈ 6 % y 8 oleadas: uno cada
+   par de minutos) o hacerlo ajustable en Ajustes. Constantes: `ENCOUNTER_CHANCE` y `MIN_GAP` en
+   `src/sim/encounters.ts`.

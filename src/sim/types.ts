@@ -1,0 +1,208 @@
+import type { Biome } from '@/data/biomes';
+import type { Rng } from './rng';
+import type { Row, WeaponKind } from '@/data/weapons';
+
+// The battle's state. Plain data only (serializable for saves and offline runs); the functions in battle.ts
+// advance it. Ids are stable strings for adventurers (they live across battles) and numbers for foes.
+
+export type RetreatPolicy = 'prudent' | 'normal' | 'reckless';
+/** farm: the party plays on its own (choices are made for it); active: the player decides (docs/DISENO.md §2). */
+export type Mode = 'farm' | 'active';
+export type TraitKey = 'coward' | 'reckless' | 'sturdy' | 'quick';
+
+export interface Gear {
+  /** Equipment power on top of the weapon's base numbers (scales attack and defence). */
+  power: number;
+  /** Wear: at 0 the gear is broken and gives much less (docs/DISENO.md §7). */
+  durability: number;
+  maxDurability: number;
+}
+
+export interface Adventurer {
+  id: string;
+  name: string;
+  /** The player's own character: if they die, the run is over. */
+  isPlayer: boolean;
+  weapon: WeaponKind;
+  row: Row;
+  level: number;
+  xp: number;
+  hp: number;
+  gear: Gear;
+  traits: TraitKey[];
+  alive: boolean;
+  /** Combat-only: ms until the next blow, weapon-skill charge, guard time left. */
+  swing: number;
+  charge: number;
+  guardMs: number;
+}
+
+export interface Foe {
+  id: number;
+  kind: string;
+  level: number;
+  hp: number;
+  maxHp: number;
+  atk: number;
+  def: number;
+  swingMs: number;
+  swing: number;
+  xp: number;
+  gold: number;
+  /** A rare, stronger foe (more life, harder blows, better rewards). */
+  elite: boolean;
+}
+
+export type DecisionKind = 'lowLife' | 'bigWave' | 'encounter';
+
+/** Values an encounter rolled when it came up (names, places, prices…), kept with its decision. */
+export type Vars = Record<string, string | number>;
+
+export interface DecisionOption {
+  key: string;
+  label: string;
+  /** Shown on hover: what it does, with its odds when it is a gamble. */
+  hint: string;
+  /** For a gamble: the chance it goes well (0…1) and who tries it. */
+  odds?: number;
+  actor?: string;
+  /** When it can end in a fight or a loss: the estimated chance nobody dies (sim/estimate), shown on the button. */
+  survive?: number;
+}
+
+/** A choice the battle waits on (docs/DISENO.md §2, active mode). While one is open the fight is paused. */
+export interface Decision {
+  id: number;
+  kind: DecisionKind;
+  title: string;
+  options: DecisionOption[];
+  /** The prudent option: taken when the clock runs out, and what farm mode always picks. */
+  auto: string;
+  /** Ms left to choose (null: no clock, it waits as long as needed). */
+  timeLeft: number | null;
+  timeTotal: number | null;
+  /** The adventurer it is about, if any. */
+  who?: string;
+  /** For an encounter: which one (src/data/encounters.ts) and what it rolled. */
+  encounter?: string;
+  vars?: Vars;
+}
+
+export type PlaceKind = 'chest' | 'ruins' | 'cave' | 'dungeon';
+
+/** A place found on the way that the party can come back to (docs/DISENO.md §2): a chest left closed, ruins, a
+ *  cave, a dungeon half explored… Kept from battle to battle on its floor; lost on a game over. */
+export interface Place {
+  id: string;
+  kind: PlaceKind;
+  name: string;
+  floor: number;
+  /** Dungeons: the deepest room reached. */
+  depth: number;
+  visits: number;
+  /** What the encounter that found it had rolled (to pick up where it was left). */
+  vars: Vars;
+}
+
+/** An encounter waiting its turn (a journey back to a place, what comes after a fight…). */
+export interface Queued {
+  key: string;
+  vars: Vars;
+}
+
+/** A lasting effect on the party for a number of waves: a route taken, a blessing, a curse… */
+export interface Mod {
+  key: string;
+  label: string;
+  /** Cleared waves left. */
+  waves: number;
+  /** Multipliers: the party's blows and armour, the foes' strength, the gold they drop. */
+  atk: number;
+  def: number;
+  foes: number;
+  gold: number;
+}
+
+export type Outcome = 'fighting' | 'retreated' | 'gameOver';
+
+/** Where the party is on its floor. The town is safe: no waves and nothing hostile comes up on its own there; the
+ *  fields are where monsters roam. Every encounter says where it can happen (data/encounters `where`). */
+export type Setting = 'ciudad' | 'campo';
+
+export interface Fallen {
+  name: string;
+  level: number;
+  floor: number;
+  killedBy: string;
+}
+
+export interface Battle {
+  rng: Rng;
+  /** Simulated ms since the battle began. */
+  t: number;
+  floor: number;
+  zoneLevel: number;
+  party: Adventurer[];
+  foes: Foe[];
+  wave: number;
+  nextFoeId: number;
+  /** Where the party is: in town nothing fights; out in the fields the waves come. */
+  setting: Setting;
+  /** In town: ms until the party sets out for the fields. */
+  townLeft: number;
+  /** The fields this outing goes out into (data/biomes): their scene, monsters and encounters. */
+  biome: Biome;
+  /** Time of day, ms since dawn (a day lasts sim/battle DAY_MS; night is its last part). Carried between battles. */
+  clock: number;
+  /** In town: whether the party has already chosen where to sleep (the inn or out in the open). */
+  rested: boolean;
+  /** Ms until the next wave arrives (between waves the party catches its breath). */
+  waveDelay: number;
+  /** Ms until the party may try to retreat again after a failed attempt. */
+  retreatCooldown: number;
+  policy: RetreatPolicy;
+  mode: Mode;
+  /** Healing potions the party carries. */
+  potions: number;
+  /** The open choice, or null. */
+  decision: Decision | null;
+  nextDecisionId: number;
+  /** Adventurers the player chose to let hold on while low (not asked again until they recover). */
+  holding: string[];
+  /** Effects in force (routes, blessings…). */
+  mods: Mod[];
+  /** Places found on this run (all floors). */
+  places: Place[];
+  /** Encounters waiting for the next breather, in order. */
+  queue: Queued[];
+  /** Cleared waves since the last encounter. */
+  sinceEncounter: number;
+  /** Gold the party carries (the run's purse: carried from battle to battle, lost on a game over). */
+  gold: number;
+  outcome: Outcome;
+  /** Who died in this battle (for the Monument). */
+  fallen: Fallen[];
+}
+
+/** What happened during a step, for the renderer, the log and the tests. */
+export type SimEvent =
+  | { type: 'wave'; wave: number; foes: number[] }
+  | { type: 'hit'; from: string | number; to: string | number; dmg: number; crit: boolean }
+  | { type: 'dodge'; from: string | number; to: string | number }
+  | { type: 'skill'; who: string; skill: string }
+  | { type: 'heal'; who: string; to: string; amount: number }
+  | { type: 'foeDown'; foe: number; xp: number; gold: number }
+  | { type: 'death'; who: string; killedBy: string }
+  | { type: 'levelUp'; who: string; level: number }
+  | { type: 'retreat'; ok: boolean }
+  | { type: 'decision'; decision: Decision }
+  | { type: 'chosen'; kind: DecisionKind; choice: string; auto: boolean }
+  | { type: 'potion'; to: string; amount: number }
+  | { type: 'swap'; back: string; front: string }
+  | { type: 'flank'; ok: boolean }
+  | { type: 'outcome'; text: string; ok: boolean | null }
+  | { type: 'setting'; setting: Setting }
+  | { type: 'time'; night: boolean }
+  | { type: 'joined'; who: string }
+  | { type: 'left'; who: string }
+  | { type: 'gameOver' };

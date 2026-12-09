@@ -1,0 +1,62 @@
+{
+  "group_id": "c2452587-50f2-4f52-aac2-5d4d7b604218",
+  "states": [
+    {
+      "character": {
+        "id": "c3be136f-0126-4d81-8125-c33c0f05448f",
+        "name": "Idle",
+        "prompt": "gothic paladin knight in side view facing right, mature heroic proportions with a slightly large head (less chibi), messy golden blond hair, ornate gothic blue steel plate armor with gold filigree trim, engraved layered pauldrons, gauntlets and greaves, white tabard with a gold cross, short dark blue cape. A large blue kite shield with a gold cross emblem is strapped to the FRONT arm and held up in front of the body, clearly visible, its face turned slightly toward the viewer. A short steel sword held low in the BACK hand, pointing forward and down. Neutral ready stance, knees slightly bent, both legs visible. High detail, dark dramatic block shading, dark 1px outline, no background, no ground shadow, no effects",
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "template_id": "mannequin",
+        "directions": 2,
+        "view": "side",
+        "created_at": "2026-12-09T20:07:37.358485+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "east": "Idle/rotations/east.png",
+          "west": "Idle/rotations/west.png"
+        },
+        "animations": {
+          "idle": {
+            "east": [
+              "Idle/animations/idle/east/frame_000.png",
+              "Idle/animations/idle/east/frame_001.png",
+              "Idle/animations/idle/east/frame_002.png",
+              "Idle/animations/idle/east/frame_003.png"
+            ]
+          },
+          "attack": {
+            "east": [
+              "Idle/animations/attack/east/frame_000.png",
+              "Idle/animations/attack/east/frame_001.png",
+              "Idle/animations/attack/east/frame_002.png",
+              "Idle/animations/attack/east/frame_003.png",
+              "Idle/animations/attack/east/frame_004.png",
+              "Idle/animations/attack/east/frame_005.png",
+              "Idle/animations/attack/east/frame_006.png",
+              "Idle/animations/attack/east/frame_007.png",
+              "Idle/animations/attack/east/frame_008.png"
+            ]
+          },
+          "hurt": {
+            "east": [
+              "Idle/animations/hurt/east/frame_000.png",
+              "Idle/animations/hurt/east/frame_001.png",
+              "Idle/animations/hurt/east/frame_002.png",
+              "Idle/animations/hurt/east/frame_003.png",
+              "Idle/animations/hurt/east/frame_004.png",
+              "Idle/animations/hurt/east/frame_005.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T20:14:14.223709"
+}

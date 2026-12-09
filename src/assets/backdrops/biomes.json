@@ -1,0 +1,397 @@
+{
+ "width": 600,
+ "height": 160,
+ "pathY": 123,
+ "biomes": {
+  "pradera": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "clouds",
+     "factor": 0.05,
+     "drift": true
+    },
+    {
+     "name": "far",
+     "factor": 0.12,
+     "drift": false
+    },
+    {
+     "name": "hills",
+     "factor": 0.25,
+     "drift": false
+    },
+    {
+     "name": "meadow",
+     "factor": 0.45,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "bosque": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "far",
+     "factor": 0.1,
+     "drift": false
+    },
+    {
+     "name": "mid",
+     "factor": 0.22,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.3,
+     "drift": true
+    },
+    {
+     "name": "near",
+     "factor": 0.5,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "humedal": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "far",
+     "factor": 0.1,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.2,
+     "drift": true
+    },
+    {
+     "name": "huts",
+     "factor": 0.4,
+     "drift": false
+    },
+    {
+     "name": "reeds",
+     "factor": 0.65,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "desierto": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "far",
+     "factor": 0.08,
+     "drift": false
+    },
+    {
+     "name": "buttes",
+     "factor": 0.18,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.26,
+     "drift": true
+    },
+    {
+     "name": "walls",
+     "factor": 0.45,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "nieve": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "far",
+     "factor": 0.08,
+     "drift": false
+    },
+    {
+     "name": "ridge",
+     "factor": 0.2,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.3,
+     "drift": true
+    },
+    {
+     "name": "slopes",
+     "factor": 0.48,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "ruinas": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "far",
+     "factor": 0.06,
+     "drift": false
+    },
+    {
+     "name": "mid",
+     "factor": 0.18,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.26,
+     "drift": true
+    },
+    {
+     "name": "near",
+     "factor": 0.5,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "cueva": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "far",
+     "factor": 0.08,
+     "drift": false
+    },
+    {
+     "name": "mid",
+     "factor": 0.22,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.34,
+     "drift": true
+    },
+    {
+     "name": "near",
+     "factor": 0.5,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "volcan": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "clouds",
+     "factor": 0.04,
+     "drift": true
+    },
+    {
+     "name": "far",
+     "factor": 0.1,
+     "drift": false
+    },
+    {
+     "name": "forges",
+     "factor": 0.28,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.6,
+     "drift": true
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "ciudad": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "clouds",
+     "factor": 0.04,
+     "drift": true
+    },
+    {
+     "name": "far",
+     "factor": 0.1,
+     "drift": false
+    },
+    {
+     "name": "citadel",
+     "factor": 0.22,
+     "drift": false
+    },
+    {
+     "name": "terrace",
+     "factor": 0.5,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  },
+  "vacio": {
+   "layers": [
+    {
+     "name": "sky",
+     "factor": 0.0,
+     "drift": false
+    },
+    {
+     "name": "fragments",
+     "factor": 0.06,
+     "drift": false
+    },
+    {
+     "name": "islands",
+     "factor": 0.16,
+     "drift": false
+    },
+    {
+     "name": "mist",
+     "factor": 0.3,
+     "drift": true
+    },
+    {
+     "name": "near",
+     "factor": 0.5,
+     "drift": false
+    },
+    {
+     "name": "ground",
+     "factor": 1.0,
+     "drift": false
+    },
+    {
+     "name": "fore",
+     "factor": 1.35,
+     "drift": false
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,381 @@
+import { create } from 'zustand';
+import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
+import { SCENE_NAME, type Scene } from '@/data/biomes';
+import { choose, setMode, wait } from '@/sim/decisions';
+import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
+import { startingParty } from '@/sim/party';
+import { assessRisk, type RiskLabel } from '@/sim/risk';
+import { statsOf } from '@/sim/stats';
+import type { Adventurer, Battle, Decision, Fallen, Mode, Setting, SimEvent } from '@/sim/types';
+import { isTauri } from '@/platform/tauri';
+import { clearSave, readSave, writeSave } from './save';
+
+// The running game for phase 2: one battle on a floor's fields, advanced in real time. When it ends — the party got
+// away, or the player died — it pauses with a message and starts again in town: after a retreat the survivors
+// choose where to rest (the inn for gold, or out in the open); after the player's death the run starts over from zero (docs/DISENO.md §4c).
+// The run is saved (game/save.ts) every half minute, after every outing, and when the window closes; on start the
+// saved run comes back in town.
+
+/** How long the end-of-battle message stays before the next battle. */
+const END_PAUSE_MS = 4000;
+const START_FLOOR = 1;
+/** Potions a run starts with; for now the inn tops the party back up to this (the shop comes in phase 6). */
+const START_POTIONS = 3;
+/** How long a short notice (what a choice did) stays up. */
+const NOTICE_MS = 4000;
+/** How often the run is saved while playing. */
+const AUTOSAVE_MS = 30_000;
+
+export interface PartyLine {
+  id: string;
+  name: string;
+  level: number;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+}
+
+export interface Snapshot {
+  floor: number;
+  /** Where the party is (town: safe, no waves), and in town the seconds left before setting out. */
+  setting: Setting;
+  townLeft: number;
+  /** What the strip shows (the town, or the fields' biome) and whether it is night. */
+  scene: Scene;
+  night: boolean;
+  wave: number;
+  gold: number;
+  risk: RiskLabel;
+  mode: Mode;
+  potions: number;
+  /** Places on this floor the party can go back to. */
+  places: { id: string; name: string; kind: string; depth: number; visits: number }[];
+  /** Where the party is headed, if anywhere. */
+  travel: string | null;
+  /** Effects in force: label and waves left. */
+  mods: { label: string; waves: number }[];
+  /** The open choice (active mode), or null. */
+  decision: Decision | null;
+  /** What the last choice did, shown for a moment. */
+  notice: string | null;
+  message: string | null;
+  party: PartyLine[];
+  monument: Fallen[];
+}
+
+export const useGame = create<Snapshot>(() => ({
+  floor: START_FLOOR,
+  setting: 'ciudad',
+  townLeft: 0,
+  scene: 'ciudad',
+  night: false,
+  wave: 0,
+  gold: 0,
+  risk: 'seguro',
+  mode: 'active',
+  potions: START_POTIONS,
+  places: [],
+  travel: null,
+  mods: [],
+  decision: null,
+  notice: null,
+  message: null,
+  party: [],
+  monument: [],
+}));
+
+/** Sessions alive right now (normally one; React's StrictMode briefly makes two and throws one away, in any
+ *  order). The buttons talk to the newest one still alive. */
+const live: Session[] = [];
+const current = (): Session | undefined => live.at(-1);
+
+/** Answer the open decision (from a button). */
+export function answer(key: string): void {
+  current()?.answer(key);
+}
+
+/** Set off back to a place on the map. */
+export function goBack(placeId: string): void {
+  current()?.goBack(placeId);
+}
+
+/** Leave town now instead of waiting. */
+export function setOut(): void {
+  current()?.setOut();
+}
+
+/** Save the run now (the power key, closing the window). */
+export function saveNow(): void {
+  current()?.save();
+}
+
+let closeHooked = false;
+/** Save when the window goes: the tray's Quit, the HUD's power key, or the page being closed in a browser. */
+function saveOnClose(): void {
+  if (closeHooked) return;
+  closeHooked = true;
+  window.addEventListener('pagehide', saveNow);
+  if (isTauri()) {
+    void import('@tauri-apps/api/window')
+      .then(({ getCurrentWindow }) => getCurrentWindow().onCloseRequested(() => saveNow()))
+      .catch(() => {});
+  }
+}
+
+/** Switch between farm and active mode. */
+export function switchMode(mode: Mode): void {
+  current()?.switchMode(mode);
+}
+
+export class Session {
+  battle: Battle;
+  private acc = 0;
+  private pause = 0;
+  private seed: number;
+  private publishAcc = 0;
+  private noticeLeft = 0;
+  /** Events from answers given between frames, handed to the renderer on the next update. */
+  private pending: SimEvent[] = [];
+  private saveAcc = 0;
+
+  constructor(seed: number) {
+    const saved = readSave();
+    if (saved !== null) {
+      // Back where the run was left, in town, as after any outing.
+      this.seed = saved.seed >>> 0;
+      useGame.setState({ mode: saved.mode, monument: saved.monument });
+      this.battle = createBattle({
+        seed: this.seed,
+        floor: saved.floor,
+        party: saved.party,
+        mode: saved.mode,
+        potions: START_POTIONS,
+        gold: saved.gold,
+        places: saved.places,
+        setting: 'ciudad',
+        rested: false,
+        clock: saved.clock,
+      });
+      this.noticeLeft = NOTICE_MS;
+      useGame.setState({ notice: `Partida cargada: piso ${saved.floor}.` });
+    } else {
+      this.seed = seed >>> 0;
+      this.battle = createBattle({
+        seed: this.seed,
+        floor: START_FLOOR,
+        party: startingParty(),
+        mode: useGame.getState().mode,
+        potions: START_POTIONS,
+        gold: 0,
+        setting: 'ciudad',
+      });
+    }
+    live.push(this);
+    if (typeof window !== 'undefined') saveOnClose();
+    this.publish(null);
+  }
+
+  /** Write the run down. A run whose player has fallen is over: there is nothing to come back to. */
+  save(): void {
+    const b = this.battle;
+    const player = b.party.find((a) => a.isPlayer);
+    if (b.outcome === 'gameOver' || player === undefined || !player.alive) {
+      clearSave();
+      return;
+    }
+    writeSave({
+      seed: this.seed,
+      floor: b.floor,
+      party: b.party.filter((a) => a.alive),
+      gold: b.gold,
+      places: b.places,
+      clock: b.clock,
+      mode: b.mode,
+      monument: [...useGame.getState().monument, ...b.fallen],
+    });
+  }
+
+  answer(key: string): void {
+    this.took(choose(this.battle, key));
+  }
+
+  goBack(placeId: string): void {
+    if (travelTo(this.battle, placeId)) {
+      const to = travellingTo(this.battle);
+      this.noticeLeft = NOTICE_MS;
+      useGame.setState({ notice: `De camino a ${to?.name ?? 'allí'}…` });
+    }
+    this.publish(useGame.getState().message);
+  }
+
+  setOut(): void {
+    const events: SimEvent[] = [];
+    leaveTown(this.battle, events);
+    this.took(events);
+  }
+
+  switchMode(mode: Mode): void {
+    useGame.setState({ mode });
+    this.took(setMode(this.battle, mode));
+    this.publish(useGame.getState().message);
+    this.save();
+  }
+
+  dispose(): void {
+    const i = live.indexOf(this);
+    if (i >= 0) live.splice(i, 1);
+  }
+
+  private took(events: SimEvent[]): void {
+    if (events.length === 0) return;
+    this.pending.push(...events);
+    const notice = describe(events, this.battle);
+    if (notice !== null) {
+      this.noticeLeft = NOTICE_MS;
+      useGame.setState({ notice });
+    }
+    this.publish(useGame.getState().message);
+  }
+
+  /** Advance by real `dtMs`; returns what happened (for the renderer). `fresh` is true when a new battle began. */
+  update(dtMs: number): { events: SimEvent[]; fresh: boolean } {
+    const events: SimEvent[] = this.pending;
+    this.pending = [];
+    let fresh = false;
+    if (this.noticeLeft > 0) {
+      this.noticeLeft -= dtMs;
+      if (this.noticeLeft <= 0) useGame.setState({ notice: null });
+    }
+    if (this.pause > 0) {
+      this.pause -= dtMs;
+      if (this.pause <= 0) {
+        this.nextBattle();
+        fresh = true;
+      }
+      return { events, fresh };
+    }
+    if (this.battle.decision !== null) {
+      // Waiting on the player: the fight is paused; only the decision's clock (if it has one) runs.
+      this.acc = 0;
+      const timedOut = wait(this.battle, dtMs);
+      if (timedOut.length > 0) this.took(timedOut);
+      events.push(...this.pending);
+      this.pending = [];
+    }
+    this.acc += Math.min(dtMs, 1000); // never replay more than a second after a stall
+    while (this.acc >= TICK && this.battle.outcome === 'fighting' && this.battle.decision === null) {
+      this.acc -= TICK;
+      const now = step(this.battle);
+      events.push(...now);
+      const said = describeWorld(now, this.battle);
+      if (said !== null) {
+        this.noticeLeft = NOTICE_MS;
+        useGame.setState({ notice: said });
+      }
+      if (now.some((e) => e.type === 'decision')) this.acc = 0;
+    }
+    if (this.battle.outcome !== 'fighting') this.end();
+    this.saveAcc += dtMs;
+    if (this.saveAcc >= AUTOSAVE_MS) {
+      this.saveAcc = 0;
+      this.save();
+    }
+    this.publishAcc += dtMs;
+    if (this.publishAcc >= 250 || events.some((e) => e.type === 'death' || e.type === 'wave' || e.type === 'decision')) {
+      this.publishAcc = 0;
+      this.publish(useGame.getState().message);
+    }
+    return { events, fresh };
+  }
+
+  private end(): void {
+    const b = this.battle;
+    this.pause = END_PAUSE_MS;
+    useGame.setState((s) => ({ monument: [...s.monument, ...b.fallen] }));
+    b.fallen = [];
+    this.publish(b.outcome === 'gameOver' ? 'Has muerto. Empiezas de cero.' : 'El grupo se retira a la ciudad para descansar.');
+  }
+
+  private nextBattle(): void {
+    const b = this.battle;
+    this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+    let party: Adventurer[];
+    const potions = START_POTIONS;
+    // The purse goes with the party; a game over loses everything.
+    const gold = b.outcome === 'gameOver' ? 0 : b.gold;
+    if (b.outcome === 'gameOver') {
+      party = startingParty();
+    } else {
+      // The survivors come back as they are: in town they choose the inn (gold) or sleeping out (data 'lodging').
+      party = b.party.filter((a) => a.alive);
+    }
+    // The map goes with the party too (a journey under way does not).
+    const places = b.outcome === 'gameOver' ? [] : b.places;
+    // Every outing starts in town (the inn, the market) and then heads for the fields.
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock });
+    this.publish(null);
+    this.save();
+  }
+
+  private publish(message: string | null): void {
+    const b = this.battle;
+    useGame.setState({
+      floor: b.floor,
+      setting: b.setting,
+      townLeft: Math.ceil(b.townLeft / 1000),
+      scene: b.setting === 'ciudad' ? 'ciudad' : b.biome,
+      night: isNight(b),
+      wave: b.wave,
+      gold: b.gold,
+      risk: assessRisk(b.party, b.zoneLevel).label,
+      mode: b.mode,
+      potions: b.potions,
+      mods: b.mods.map((m) => ({ label: m.label, waves: m.waves })),
+      places: placesHere(b).map((p) => ({ id: p.id, name: p.name, kind: p.kind, depth: p.depth, visits: p.visits })),
+      travel: travellingTo(b)?.name ?? null,
+      decision: b.decision === null ? null : { ...b.decision, options: [...b.decision.options] },
+      message,
+      party: b.party.map((a) => ({
+        id: a.id,
+        name: a.name,
+        level: a.level,
+        hp: Math.max(0, Math.round(a.hp)),
+        maxHp: statsOf(a).maxHp,
+        alive: a.alive,
+      })),
+    });
+  }
+}
+
+/** A line for the world changing: leaving town, nightfall, dawn. */
+function describeWorld(events: SimEvent[], b: Battle): string | null {
+  for (const e of events) {
+    if (e.type === 'setting') return `Salís de la ciudad: ${SCENE_NAME[b.biome].toLowerCase()}.`;
+    if (e.type === 'time') return e.night ? 'Cae la noche: los monstruos se vuelven más peligrosos.' : 'Amanece.';
+  }
+  return null;
+}
+
+/** A short line about what an answer did, or null when there is nothing worth saying. */
+function describe(events: SimEvent[], b: Battle): string | null {
+  const name = (id: string | undefined): string => b.party.find((a) => a.id === id)?.name ?? '';
+  for (const e of events) {
+    switch (e.type) {
+      case 'potion':
+        return `${name(e.to)} bebe una poción (+${e.amount}).`;
+      case 'swap':
+        return `${name(e.back)} pasa atrás; ${name(e.front)} delante.`;
+      case 'flank':
+        return e.ok ? 'Los rodean: tardarán en golpear.' : 'El rodeo sale mal: pierden la iniciativa.';
+      case 'outcome':
+        if (e.text === '') break;
+        return e.ok === null ? e.text : `${e.ok ? 'Sale bien.' : 'Sale mal.'} ${e.text}`;
+      case 'retreat':
+        return e.ok ? null : 'La retirada falla.';
+      case 'setting':
+        return describeWorld([e], b);
+    }
+  }
+  const chosen = events.find((e) => e.type === 'chosen');
+  return chosen?.type === 'chosen' && chosen.auto ? 'Se acabó el tiempo: opción prudente.' : null;
+}
