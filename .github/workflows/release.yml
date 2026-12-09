@@ -42,7 +42,7 @@ jobs:
       - name: Compilar el instalador
         run: npx tauri build --bundles deb
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: stb-linux
           path: src-tauri/target/release/bundle/deb/*.deb
