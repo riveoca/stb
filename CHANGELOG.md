@@ -1,0 +1,20 @@
+# Cambios
+
+Todos los cambios importantes de STB se anotan aquí.
+
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones
+siguen [Versionado Semántico](https://semver.org/lang/es/).
+
+## [Sin publicar]
+
+### Añadido
+
+- El juego en la barra de tareas de Ubuntu: vista mínima en la fila del dock y vista completa encima de él, con la
+  zona de clics limitada a lo dibujado y un icono en la bandeja.
+- Simulación del grupo: combate, encuentros, decisiones, riesgo y muerte permanente, con modo farmeo y modo activo.
+- Pisos con biomas (ciudad, pradera, bosque, humedal, desierto, nieve, cueva, ruinas y vacío) y día y noche.
+- Cinco héroes animados con un ataque propio por clase; el paladín, dibujado y animado con PixelLab.
+- Menú desplegable en las dos vistas para las acciones (salir al campo, mapa, cambiar de vista, apagar).
+- Guardado automático de la partida.
+- Herramientas de arte en `tools/pixel/`: importador de PixelLab, variantes de color, comparación del grupo, y la
+  guía de sprites con los prompts (`docs/SPRITES.md`).

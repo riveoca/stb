@@ -1,0 +1,88 @@
+# STB
+
+**Español** · [English](README.en.md)
+
+[![CI](https://github.com/riveoca/stb/actions/workflows/ci.yml/badge.svg)](https://github.com/riveoca/stb/actions/workflows/ci.yml)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![PixiJS](https://img.shields.io/badge/PixiJS-8-E72264)
+![Linux](https://img.shields.io/badge/Linux-GNOME-FCC624?logo=linux&logoColor=black)
+[![Licencia: PolyForm Noncommercial](https://img.shields.io/badge/Licencia-PolyForm%20Noncommercial-blue.svg)](LICENSE.md)
+
+Juego idle de rol que vive en la **barra de tareas**. Un grupo de aventureros sube, piso a piso, una torre
+flotante de 100 pisos mientras tú trabajas: pelean solos, y cuando hay que decidir algo te lo preguntan.
+
+![El grupo luchando en la pradera del piso 1](docs/img/combate.png)
+
+## Inspiración y base
+
+- Inspirado en **TBH: Task Bar Hero**, el juego
+  de aventuras que se juega en la barra de tareas.
+- Construido tomando como base y referencia **[Taskbar Legion](https://github.com/Nyhz/taskbar-legion)**
+  (Daniel Calvo): de ahí salen la idea de la ventana superpuesta y parte del arte provisional. El código de STB
+  está reescrito desde cero. Detalles en [CREDITOS.md](CREDITOS.md).
+
+## Características
+
+- **En la barra de tareas:** una franja transparente en la fila del dock de Ubuntu (vista mínima) o una tira más
+  grande encima del dock (vista completa). Solo recibe clics lo que está dibujado; el resto pasa al escritorio.
+- **Dos modos:**
+  - **Farmeo (pasivo):** el grupo recorre los pisos ya abiertos, sin eventos, y junta oro y materiales.
+  - **Activo (la subida):** el grupo avanza por la torre; salen encuentros y decisiones en la propia barra.
+- **Muerte permanente** para todo el grupo, con un **riesgo** calculado por nivel, equipo, vida y composición.
+  Si cae tu personaje, la partida empieza de cero y solo queda el **Monumento** de los caídos.
+- **Héroes animados** (espadachín, paladín, ninja, asesino, sacerdotisa), cada uno con su propio ataque.
+- **Pisos con biomas:** ciudad, pradera, bosque, humedal, desierto, nieve, cueva, ruinas y vacío, con monstruos
+  propios y día y noche.
+- **Partida guardada** sola mientras juegas.
+
+## Requisitos
+
+- Linux con GNOME (probado en Ubuntu 24.04). La ventana superpuesta usa X11/XWayland.
+- [Node.js](https://nodejs.org) 22 y [Rust](https://rustup.rs) estable.
+- Dependencias de Tauri en Linux:
+
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libayatana-appindicator3-dev
+  ```
+
+## Uso
+
+```bash
+npm install
+npm run tauri:dev     # el juego en la barra de tareas
+npm run dev           # solo la interfaz, en el navegador
+npm test              # pruebas
+npm run typecheck     # tipos
+npm run tauri:build   # instalador
+```
+
+El icono de la bandeja cambia entre la vista mínima y la completa; también desde el menú ☰ del propio juego.
+
+## Estructura
+
+| Carpeta | Qué hay |
+|---|---|
+| `src/sim/` | La simulación: combate, encuentros, decisiones, riesgo (sin interfaz, con pruebas) |
+| `src/game/` | La sesión de juego, el guardado y la tira animada (Pixi) |
+| `src/ui/`, `src/App.tsx` | La interfaz (React) |
+| `src/platform/` | La ventana superpuesta: posición, zona de clics, vista mínima o completa |
+| `src-tauri/` | La aplicación de escritorio (Rust): dock, bandeja, forma de la ventana |
+| `tools/pixel/` | Los scripts de arte: importar sprites, paleta, variantes de color |
+| `docs/` | Diseño del juego ([DISENO.md](docs/DISENO.md)) y guías de arte ([SPRITES.md](docs/SPRITES.md)) |
+
+## Arte
+
+Los personajes se diseñan con IA de imagen y se animan con [PixelLab](https://www.pixellab.ai); los scripts de
+`tools/pixel/` los llevan al tamaño, la paleta y el formato del juego. Todo el proceso, con los prompts y las
+reglas para que el grupo sea coherente, está en [docs/SPRITES.md](docs/SPRITES.md).
+
+## Versiones
+
+[Versionado Semántico](https://semver.org/lang/es/) y [commits convencionales](https://www.conventionalcommits.org/es/v1.0.0/).
+Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
+
+## Licencia
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): uso personal y no comercial. Parte del arte provisional viene de
+Taskbar Legion bajo la misma licencia (ver [CREDITOS.md](CREDITOS.md)).
