@@ -1,7 +1,9 @@
-"""STB's heroes, drawn pixel by pixel (text grids) after the user's chibi class sheet (ref/clases.png).
+"""ARCHIVED: an early try at drawing the heroes by hand, no longer used.
+
+STB's heroes, drawn pixel by pixel (text grids) after the user's chibi class sheet (ref/clases.png).
 
 The sheet is a guide for shapes, colours and proportions, not a source of pixels: every hero is redrawn here.
-Run: python3 tools/pixel/heroes_drawn.py [preview.png]
+Run: python3 tools/pixel/archivo/heroes_drawn.py [preview.png]
 """
 
 from __future__ import annotations
@@ -9,6 +11,7 @@ from __future__ import annotations
 import sys
 
 from PIL import Image
+
 
 L: dict[str, str] = {
     'o': '#1c1830',  # outline

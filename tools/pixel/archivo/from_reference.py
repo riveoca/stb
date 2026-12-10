@@ -1,4 +1,7 @@
-"""The party from the player's reference sheet (ref/clases.png: chibi classes, one row each, ~19 poses per row:
+"""ARCHIVED: the first party, no longer used (the heroes now come from pack_heroes.py and pixellab_import.py).
+Running it overwrites the heroes in src/assets/figs.
+
+The party from the player's reference sheet (ref/clases.png: chibi classes, one row each, ~19 poses per row:
 front views, back views, attacks with their effects). Each pose is cut out of the sheet (the background is smooth,
 the figure is detailed: what differs from a blur of itself, filled in; the glow peeled; specks dropped), scaled to
 the strip's size (the compact band shows 45 rows above the ground, so ~42 px tall), snapped to the game's palette
@@ -10,7 +13,7 @@ the strip's size (the compact band shows 45 rows above the ground, so ~42 px tal
   hurt    knocked back, a flash, back again
   death   a fall: the front pose turned a quarter, lying on the ground
 
-Run: python3 tools/pixel/from_reference.py [preview.png]   -> src/assets/figs/hero_*.png and figs.json
+Run: python3 tools/pixel/archivo/from_reference.py [preview.png]   -> src/assets/figs/hero_*.png and figs.json
 """
 
 from __future__ import annotations
@@ -21,12 +24,12 @@ import sys
 
 from PIL import Image, ImageFilter, ImageOps
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tools/pixel (this script is archived)
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 FIGS = os.path.join(ROOT, 'src', 'assets', 'figs')
 CW, CH, RX, GROUND = 96, 70, 40, 64
 from PIL import Image, ImageFilter
-REF=os.path.join(HERE, 'ref', 'clases.png')
+REF=os.path.join(HERE, 'ref', 'archivo', 'clases.png')
 PAL=[tuple(int(c[i:i+2],16) for i in (1,3,5)) for c in json.load(open(os.path.join(HERE, 'palette.json')))]
 im=Image.open(REF).convert('RGB')
 ROWS_Y=[50,133,214,294,375,455,536,612,688,757,828,899,970]

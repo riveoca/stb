@@ -3,7 +3,7 @@
 PixelLab gives each animation on its own canvas and at its own scale (the attack's canvas is bigger and the figure in
 it a little larger), sometimes with an effect painted in (a burst of light). Here every animation is brought to the
 idle's size, its feet put on the ground and its body over the root, the painted effects taken out, and every frame
-shrunk to the strip's size in the game's palette (from_reference.pixelate). An animation PixelLab hasn't made yet is
+shrunk to the strip's size in the game's palette (sheet.pixelate). An animation PixelLab hasn't made yet is
 filled in from the hero's drawing (a bob for the run, a fall for the death).
 
 Run: python3 tools/pixel/pixellab_import.py [preview.png]   -> src/assets/figs/<hero>.png and figs.json
@@ -19,7 +19,7 @@ import sys
 
 from PIL import Image
 
-from from_reference import CH, CW, FIGS, GROUND, RX, pixelate
+from sheet import CH, CW, FIGS, GROUND, RX, pixelate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = os.path.join(HERE, 'ref', 'pixellab')

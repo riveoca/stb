@@ -1,11 +1,13 @@
-"""STB's heroes at the size of the user's class sheet (about 40 x 60), built piece by piece after it.
+"""ARCHIVED: an early try at drawing the heroes by hand, no longer used.
+
+STB's heroes at the size of the user's class sheet (about 40 x 60), built piece by piece after it.
 
 The sheet (ref/clases.png) is only looked at: proportions, which pieces each class wears, colours. Nothing is taken
 from its pixels. Each hero is a stack of pieces (the back of the hair, the face, every lock of the fringe, the coat,
 sleeves, boots, the weapon), each one a shape filled from its own palette ramp and lit from the top-left: a lit rim,
 a base, a shadow down-right, and a cleft where it overlaps what lies under it. Faces are drawn by hand on top.
 
-Run: python3 tools/pixel/heroes_big.py [preview.png]
+Run: python3 tools/pixel/archivo/heroes_big.py [preview.png]
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import sys
 
 from PIL import Image
+
 
 INK = '#1c1830'
 RAMPS: dict[str, list[str]] = {

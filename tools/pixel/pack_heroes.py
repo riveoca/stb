@@ -3,7 +3,7 @@
 Each hero is cut into pieces at full size: the weapon arm (hand, weapon), the two legs, and the rest (head, torso,
 cloak). The pieces move on their own — the legs step, the arm winds up and strikes, the body sinks and recoils —
 and every frame is put together at full size, then shrunk to the strip's size, snapped to the game's palette and
-outlined (from_reference.pixelate). All face right, where the foes stand. Each class strikes its own way (a
+outlined (sheet.pixelate). All face right, where the foes stand. Each class strikes its own way (a
 two-cut combo, a shield bash, a dash, a flurry of jabs, a spell), with effects drawn crisp after the shrink.
 
 Run: python3 tools/pixel/pack_heroes.py [preview.png] [--debug]   -> src/assets/figs/hero_*.png and figs.json
@@ -18,7 +18,7 @@ import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
-from from_reference import CH, CW, FIGS, GROUND, RX, flash, nearest, pixelate
+from sheet import CH, CW, FIGS, GROUND, RX, flash, nearest, pixelate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACK = os.path.join(HERE, 'ref', 'pack')
