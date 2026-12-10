@@ -68,13 +68,13 @@ The tray icon switches between the compact and the full view; so does the game's
 | `src/platform/` | The overlay window: placement, click region, compact or full view |
 | `src-tauri/` | The desktop app (Rust): dock, tray, window shape |
 | `tools/pixel/` | Art scripts: sprite import, palette, colour variants |
-| `docs/` | Game design ([DISENO.md](docs/DISENO.md)) and art guides ([SPRITES.md](docs/SPRITES.md)), in Spanish |
+| `docs/` | Game design ([DISENO.md](docs/DISENO.md)) and art guide ([ARTE.md](docs/ARTE.md)), in Spanish |
 
 ## Art
 
 Characters are designed with an image AI and animated with [PixelLab](https://www.pixellab.ai); the scripts in
 `tools/pixel/` bring them to the game's size, palette and format. The whole process, with the prompts and the rules
-that keep the party consistent, is in [docs/SPRITES.md](docs/SPRITES.md).
+that keep the party consistent, is in [docs/ARTE.md](docs/ARTE.md).
 
 ## Versions
 

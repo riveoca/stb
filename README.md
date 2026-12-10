@@ -69,13 +69,13 @@ El icono de la bandeja cambia entre la vista mínima y la completa; también des
 | `src/platform/` | La ventana superpuesta: posición, zona de clics, vista mínima o completa |
 | `src-tauri/` | La aplicación de escritorio (Rust): dock, bandeja, forma de la ventana |
 | `tools/pixel/` | Los scripts de arte: importar sprites, paleta, variantes de color |
-| `docs/` | Diseño del juego ([DISENO.md](docs/DISENO.md)) y guías de arte ([SPRITES.md](docs/SPRITES.md)) |
+| `docs/` | Diseño del juego ([DISENO.md](docs/DISENO.md)) y guía de arte ([ARTE.md](docs/ARTE.md)) |
 
 ## Arte
 
 Los personajes se diseñan con IA de imagen y se animan con [PixelLab](https://www.pixellab.ai); los scripts de
 `tools/pixel/` los llevan al tamaño, la paleta y el formato del juego. Todo el proceso, con los prompts y las
-reglas para que el grupo sea coherente, está en [docs/SPRITES.md](docs/SPRITES.md).
+reglas para que el grupo sea coherente, está en [docs/ARTE.md](docs/ARTE.md).
 
 ## Versiones
 
