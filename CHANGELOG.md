@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Aspirantes: junto a una fogata esperan aventureros que quieren unirse, cada uno con su historia, una petición
+  (una prueba de valía, un pago, un favor o una condición del grupo) y una paciencia según su carácter; si no se
+  cumple a tiempo, o algo les disgusta, se marchan. Se ven en el menú ☰ → «Aspirantes».
+
 ## [1.3.1] - 2026-12-11
 
 ### Corregido

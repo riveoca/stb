@@ -1,0 +1,177 @@
+import { describe, it, expect } from 'vitest';
+import { createBattle, step } from '@/sim/battle';
+import { choose } from '@/sim/decisions';
+import { arrive, aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, requestMet, tickAspirants, MAX_ASPIRANTS, ARRIVAL_EVERY_MS } from '@/sim/aspirants';
+import { startingParty } from '@/sim/party';
+import type { Aspirant, Battle, Foe, SimEvent } from '@/sim/types';
+
+// Aspirants at the rest spot (src/sim/aspirants.ts, docs/DISENO.md §4b-bis).
+
+/** A party with room: the player and two companions, in town (no waves), active mode. */
+function roomy(seed = 1, mode: 'active' | 'farm' = 'active'): Battle {
+  const party = startingParty().slice(0, 3);
+  const b = createBattle({ seed, floor: 2, party, mode, setting: 'ciudad', townMs: 10 * 60_000 });
+  b.aspirantIn = Number.POSITIVE_INFINITY; // nobody new turns up unless a test says so
+  return b;
+}
+
+function withRequest(b: Battle, kind: Aspirant['request']['kind'], need: number, extra: Partial<Aspirant> = {}): Aspirant {
+  const x = arrive(b, []);
+  x.request = { kind, text: '…', need, done: 0, ...(kind === 'favor' ? { foe: 'tusker' } : {}) };
+  Object.assign(x, extra);
+  return x;
+}
+
+const foe = (kind: string, elite = false): Foe => ({ id: 1, kind, level: 1, hp: 0, maxHp: 1, atk: 1, def: 1, swingMs: 1000, swing: 0, xp: 0, gold: 0, elite });
+
+describe('who turns up', () => {
+  it('someone comes with a story, a request and some patience', () => {
+    const b = roomy();
+    const events: SimEvent[] = [];
+    const x = arrive(b, events);
+    expect(x.name.length).toBeGreaterThan(0);
+    expect(x.story.length).toBeGreaterThan(0);
+    expect(x.request.text).not.toContain('{');
+    expect(x.patience).toBeGreaterThan(0);
+    expect(events.some((e) => e.type === 'aspirant' && e.what === 'came')).toBe(true);
+  });
+
+  it('the same seed brings the same people', () => {
+    const one = arrive(roomy(7), []);
+    const two = arrive(roomy(7), []);
+    expect(two).toEqual(one);
+  });
+
+  it('people turn up over time, never more than the rest spot holds', () => {
+    const b = roomy(3);
+    b.aspirantIn = 0;
+    for (let t = 0; t < 40 * ARRIVAL_EVERY_MS; t += 100) {
+      tickAspirants(b, []);
+      if (b.decision !== null) choose(b, 'later');
+    }
+    expect(b.aspirants.length).toBeGreaterThan(0);
+    expect(b.aspirants.length).toBeLessThanOrEqual(MAX_ASPIRANTS);
+  });
+
+  it('who turns up does not change how the fight goes', () => {
+    const a = createBattle({ seed: 5, floor: 2, party: startingParty() });
+    const c = createBattle({ seed: 5, floor: 2, party: startingParty() });
+    arrive(c, []);
+    for (let i = 0; i < 300; i++) {
+      step(a);
+      step(c);
+    }
+    expect(c.foes.map((f) => f.kind)).toEqual(a.foes.map((f) => f.kind));
+  });
+});
+
+describe('meeting the request', () => {
+  it('kills, favours and rare foes count as the party fights', () => {
+    const b = roomy();
+    const kills = withRequest(b, 'kills', 2);
+    const favor = withRequest(b, 'favor', 1);
+    const elite = withRequest(b, 'elite', 1);
+    aspirantsFoeDown(b, foe('shellback'));
+    expect(kills.request.done).toBe(1);
+    expect(favor.request.done).toBe(0);
+    aspirantsFoeDown(b, foe('tusker', true));
+    expect(requestMet(b, kills)).toBe(true);
+    expect(requestMet(b, favor)).toBe(true);
+    expect(requestMet(b, elite)).toBe(true);
+  });
+
+  it('a met request becomes a question, and joining adds them to the party', () => {
+    const b = roomy();
+    const x = withRequest(b, 'waves', 1);
+    aspirantsWaveCleared(b);
+    tickAspirants(b, []);
+    expect(b.decision?.kind).toBe('aspirant');
+    const events = choose(b, 'join');
+    expect(b.party.some((a) => a.id === x.id && a.name === x.name)).toBe(true);
+    expect(b.aspirants).toHaveLength(0);
+    expect(events.some((e) => e.type === 'joined')).toBe(true);
+  });
+
+  it('gold is paid on joining', () => {
+    const b = roomy();
+    withRequest(b, 'gold', 50);
+    tickAspirants(b, []);
+    expect(b.decision).toBeNull();
+    b.gold = 80;
+    tickAspirants(b, []);
+    choose(b, 'join');
+    expect(b.gold).toBe(30);
+    expect(b.party).toHaveLength(4);
+  });
+
+  it('«Más tarde» waits a while before asking again; «Rechazar» sends them off', () => {
+    const b = roomy();
+    const x = withRequest(b, 'noCoward', 1);
+    b.party.forEach((a) => (a.traits = []));
+    tickAspirants(b, []);
+    choose(b, 'later');
+    tickAspirants(b, []);
+    expect(b.decision).toBeNull();
+    x.askIn = 0;
+    tickAspirants(b, []);
+    choose(b, 'refuse');
+    expect(b.aspirants).toHaveLength(0);
+    expect(b.party).toHaveLength(3);
+  });
+
+  it('nobody asks to join a full party', () => {
+    const b = createBattle({ seed: 1, floor: 2, party: startingParty(), mode: 'active', setting: 'ciudad', townMs: 600_000 });
+    const x = withRequest(b, 'healer', 1);
+    tickAspirants(b, []);
+    expect(requestMet(b, x)).toBe(true);
+    expect(b.decision).toBeNull();
+  });
+
+  it('in farm mode they join on their own', () => {
+    const b = roomy(1, 'farm');
+    withRequest(b, 'noCoward', 1);
+    tickAspirants(b, []);
+    expect(b.party).toHaveLength(4);
+  });
+});
+
+describe('leaving', () => {
+  it('they leave when their patience runs out', () => {
+    const b = roomy();
+    const x = withRequest(b, 'kills', 99, { patience: 250 });
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 3; i++) tickAspirants(b, events);
+    expect(b.aspirants.some((y) => y.id === x.id)).toBe(false);
+    expect(events.some((e) => e.type === 'aspirant' && e.what === 'left')).toBe(true);
+  });
+
+  it('a retreat starts the waves over and drives off the proud', () => {
+    const b = roomy();
+    const waves = withRequest(b, 'waves', 5, { mood: 'amable' });
+    const proud = withRequest(b, 'kills', 5, { mood: 'orgulloso' });
+    waves.request.done = 3;
+    aspirantsRetreat(b, []);
+    expect(waves.request.done).toBe(0);
+    expect(b.aspirants.some((y) => y.id === proud.id)).toBe(false);
+  });
+
+  it('a death drives off the cowards', () => {
+    const b = roomy();
+    const coward = withRequest(b, 'kills', 5, { mood: 'cobarde' });
+    const kind = withRequest(b, 'kills', 5, { mood: 'amable' });
+    aspirantsDeath(b, 'Brann', []);
+    expect(b.aspirants.map((y) => y.id)).toEqual([kind.id]);
+    expect(coward.id).not.toBe(kind.id);
+  });
+});
+
+describe('loading a game', () => {
+  it('does not bring the same newcomer twice', () => {
+    const b = roomy(11);
+    const first = arrive(b, []);
+    const again = createBattle({ seed: 11, floor: 2, party: startingParty().slice(0, 3), setting: 'ciudad', aspirants: b.aspirants, clock: b.clock });
+    const second = arrive(again, []);
+    expect(second.id).not.toBe(first.id);
+    expect(second.name).not.toBe(first.name);
+  });
+});

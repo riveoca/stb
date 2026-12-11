@@ -53,6 +53,7 @@ export function App(): React.JSX.Element {
   const game = useGame();
   const host = useRef<HTMLDivElement>(null);
   const [showMap, setShowMap] = useState(false);
+  const [showAspirants, setShowAspirants] = useState(false);
   const viewport = useViewportWidth();
   // Compact: the band spans the screen; each side keeps clear of the dock in the middle.
   const side = Math.max(COMPACT.minSide, Math.floor((viewport - COMPACT.dockSpan) / 2) - FRAME);
@@ -75,6 +76,12 @@ export function App(): React.JSX.Element {
 
   const openMap = (): void => {
     setShowMap(true);
+    setShowAspirants(false);
+    setCompactView(false);
+  };
+  const openAspirants = (): void => {
+    setShowAspirants(true);
+    setShowMap(false);
     setCompactView(false);
   };
 
@@ -122,7 +129,14 @@ export function App(): React.JSX.Element {
           {game.travel !== null && <span style={travelChip}>→ {game.travel}</span>}
           <Actions
             game={game}
-            onMap={() => setShowMap(!showMap)}
+            onMap={() => {
+              setShowMap(!showMap);
+              setShowAspirants(false);
+            }}
+            onAspirants={() => {
+              setShowAspirants(!showAspirants);
+              setShowMap(false);
+            }}
             onView={isTauri() ? () => setCompactView(true) : undefined}
             viewIcon={SHRINK_ICON}
             viewTitle="Vista mínima"
@@ -185,6 +199,7 @@ export function App(): React.JSX.Element {
         {!compact && game.message !== null && <div style={messageBox}>{game.message}</div>}
         {!compact && asking && game.decision !== null && <DecisionPanel decision={game.decision} />}
         {!compact && showMap && game.decision === null && game.message === null && <MapPanel game={game} onClose={() => setShowMap(false)} />}
+        {!compact && showAspirants && game.decision === null && game.message === null && <AspirantsPanel game={game} onClose={() => setShowAspirants(false)} />}
         {!compact && game.notice !== null && game.message === null && <div style={noticeBox}>{game.notice}</div>}
         {compact && (
           <>
@@ -226,7 +241,7 @@ export function App(): React.JSX.Element {
               ) : asking && game.decision !== null ? (
                 <CompactDecision decision={game.decision} />
               ) : (
-                <CompactInfo game={game} onMap={openMap} />
+                <CompactInfo game={game} onMap={openMap} onAspirants={openAspirants} />
               )}
             </div>
             <div style={{ ...dockFrame, borderRadius: DOCK_RADIUS, animation: asking ? 'stb-call 1.4s ease-in-out infinite' : undefined }} />
@@ -238,7 +253,7 @@ export function App(): React.JSX.Element {
 }
 
 /** Compact, left side, nothing to decide: how things stand (signs), then what the last answer did or the actions. */
-function CompactInfo({ game, onMap }: { game: Snapshot; onMap: () => void }): React.JSX.Element {
+function CompactInfo({ game, onMap, onAspirants }: { game: Snapshot; onMap: () => void; onAspirants: () => void }): React.JSX.Element {
   return (
     <div className="stb-hud" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', overflow: 'hidden', height: 18 }}>
@@ -256,7 +271,7 @@ function CompactInfo({ game, onMap }: { game: Snapshot; onMap: () => void }): Re
           </span>
         ) : (
           <>
-            <Actions game={game} onMap={onMap} onView={() => setCompactView(false)} viewIcon={EXPAND_ICON} viewTitle="Ampliar" small menu />
+            <Actions game={game} onMap={onMap} onAspirants={onAspirants} onView={() => setCompactView(false)} viewIcon={EXPAND_ICON} viewTitle="Ampliar" small menu />
             {game.travel !== null && <span style={travelChip}>→ {game.travel}</span>}
           </>
         )}
@@ -405,6 +420,50 @@ function MapPanel({ game, onClose }: { game: Snapshot; onClose: () => void }): R
             </button>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+const WEAPON_LABEL: Record<string, string> = { sword: 'espada', shield: 'escudo', rapier: 'estoque', daggers: 'dagas', mace: 'maza' };
+
+/** Full view: who is waiting at the rest spot (docs/DISENO.md §4b-bis): their story, what they ask, how far along it
+ *  is and how much patience they have left. */
+function AspirantsPanel({ game, onClose }: { game: Snapshot; onClose: () => void }): React.JSX.Element {
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 4, display: 'flex', justifyContent: 'center' }}>
+      <div className="stb-hud" style={{ ...decisionPanel, maxHeight: 150, overflowY: 'auto', width: 560 }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 2 }}>
+          <span style={{ flex: 1, font: "24px/20px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}` }}>Aspirantes en la fogata</span>
+          <button type="button" className="stb-key small" onClick={onClose} aria-label="Cerrar" title="Cerrar">
+            ✕
+          </button>
+        </div>
+        {game.aspirants.length === 0 && <div style={{ color: INK.k6 }}>No espera nadie.</div>}
+        {game.aspirants.map((x) => {
+          const [done, need] = x.progress;
+          const mins = Math.floor(x.patience / 60);
+          const secs = String(x.patience % 60).padStart(2, '0');
+          return (
+            <div key={x.id} style={{ padding: '2px 0', borderTop: `1px solid ${INK.k5}` }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                <span style={{ color: INK.goldHi }}>{x.name}</span>
+                <span style={{ color: INK.k6 }}>
+                  {WEAPON_LABEL[x.weapon] ?? x.weapon} · nivel {x.level} · {x.mood}
+                </span>
+                <span style={{ flex: 1 }} />
+                <span style={{ color: x.patienceShare < 0.25 ? RISK_TONE.alto : INK.k6 }} title="Paciencia: cuando se acaba, se marcha">
+                  ⌛ {mins}:{secs}
+                </span>
+              </div>
+              <div style={{ color: INK.k6 }}>{x.story}</div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <span style={{ flex: 1 }}>«{x.request}»</span>
+                <span style={{ color: x.met ? INK.good : INK.k9 }}>{x.met ? 'cumplido' : need > 1 ? `${done}/${need}` : 'pendiente'}</span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

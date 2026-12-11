@@ -1,4 +1,4 @@
-import type { Adventurer, Fallen, Mode, Place } from '@/sim/types';
+import type { Adventurer, Aspirant, Fallen, Mode, Place } from '@/sim/types';
 
 // The saved run: what carries from one outing to the next (docs/DISENO.md §4c) — the floor, the party as it is
 // (levels, gear, traits, wounds), the purse, the map, the hour, the mode and the monument. A game loaded from it
@@ -17,6 +17,8 @@ export interface SaveData {
   clock: number;
   mode: Mode;
   monument: Fallen[];
+  /** Waiting at the rest spot (missing in saves from before they existed). */
+  aspirants?: Aspirant[];
   savedAt: number;
 }
 
@@ -75,6 +77,7 @@ function valid(d: unknown): d is SaveData {
     (s.mode === 'farm' || s.mode === 'active') &&
     Array.isArray(s.places) &&
     Array.isArray(s.monument) &&
+    (s.aspirants === undefined || Array.isArray(s.aspirants)) &&
     Array.isArray(s.party) &&
     s.party.length > 0 &&
     s.party.some((a) => a.isPlayer && a.alive) &&

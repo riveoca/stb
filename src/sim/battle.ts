@@ -3,10 +3,11 @@ import { FOE_BASE, FOE_GROWTH, MAX_WAVE, floorLevel } from '@/data/foes';
 import { WEAPONS } from '@/data/weapons';
 import { chance, int, makeRng, next, pick, range, type Rng } from './rng';
 import { lowLifeDecision, bigWaveDecision, offer } from './decisions';
+import { aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, tickAspirants } from './aspirants';
 import { maybeEncounter, startEncounter } from './encounters';
 import { assessRisk, RETREAT_AT, retreatChance } from './risk';
 import { mitigate, statsOf, xpToNext } from './stats';
-import type { Adventurer, Battle, Foe, Mod, Mode, Place, RetreatPolicy, Setting, SimEvent } from './types';
+import type { Adventurer, Aspirant, Battle, Foe, Mod, Mode, Place, RetreatPolicy, Setting, SimEvent } from './types';
 
 // The fight, advanced in fixed steps (docs/DISENO.md §5). Deterministic: everything random comes from the battle's
 // own seeded rng. `step` MUTATES the battle it is given and returns what happened; clone first to keep the old one.
@@ -62,6 +63,8 @@ export interface BattleSetup {
   clock?: number;
   /** False: on arriving in town the party first chooses where to sleep (data/encounters 'lodging'). */
   rested?: boolean;
+  /** Waiting at the rest spot (sim/aspirants), carried from the last battle. */
+  aspirants?: Aspirant[];
 }
 
 export function createBattle(setup: BattleSetup): Battle {
@@ -103,6 +106,10 @@ export function createBattle(setup: BattleSetup): Battle {
     gold: setup.gold ?? 0,
     outcome: 'fighting',
     fallen: [],
+    aspirants: (setup.aspirants ?? []).map((x) => ({ ...x, traits: [...x.traits], request: { ...x.request } })),
+    aspirantIn: 0,
+    // Mixed with the hour and who already waits, so a loaded game doesn't roll the same newcomers again.
+    aspRng: makeRng((setup.seed ^ 0x5a17a5 ^ Math.imul(Math.floor(setup.clock ?? 0), 0x9e3779b1) ^ Math.imul(setup.aspirants?.length ?? 0, 0x85ebca6b)) >>> 0),
   };
 }
 
@@ -114,6 +121,9 @@ export function step(b: Battle): SimEvent[] {
   const wasNight = isNight(b);
   b.clock = (b.clock + TICK) % DAY_MS;
   if (isNight(b) !== wasNight) events.push({ type: 'time', night: isNight(b) });
+  // The rest spot: patience runs, someone new may come, a met request becomes a question (and waits for it).
+  tickAspirants(b, events);
+  if (b.decision !== null) return events;
 
   if (b.setting === 'ciudad') {
     inTown(b, events);
@@ -146,6 +156,7 @@ export function step(b: Battle): SimEvent[] {
   }
   if (b.foes.length === 0) {
     b.waveDelay = WAVE_GAP_MS;
+    aspirantsWaveCleared(b);
     tickMods(b);
     maybeEncounter(b, events);
   } else checkLowLife(b, events);
@@ -288,6 +299,7 @@ function foeDown(b: Battle, foe: Foe, events: SimEvent[]): void {
   b.foes = b.foes.filter((f) => f.id !== foe.id);
   b.gold += foe.gold;
   events.push({ type: 'foeDown', foe: foe.id, xp: foe.xp, gold: foe.gold });
+  aspirantsFoeDown(b, foe);
   const alive = b.party.filter((a) => a.alive);
   const share = foe.xp / Math.max(1, alive.length);
   for (const a of alive) gainXp(a, share, events);
@@ -363,6 +375,7 @@ export function die(b: Battle, a: Adventurer, killedBy: string, events: SimEvent
   a.hp = 0;
   b.fallen.push({ name: a.name, level: a.level, floor: b.floor, killedBy });
   events.push({ type: 'death', who: a.id, killedBy });
+  aspirantsDeath(b, a.name, events);
   if (a.isPlayer || !b.party.some((p) => p.alive)) {
     b.outcome = 'gameOver';
     events.push({ type: 'gameOver' });
@@ -391,8 +404,10 @@ function checkLowLife(b: Battle, events: SimEvent[]): void {
 export function attemptRetreat(b: Battle, events: SimEvent[], bonus = 0): boolean {
   const ok = chance(b.rng, Math.min(0.95, retreatOdds(b) + bonus));
   events.push({ type: 'retreat', ok });
-  if (ok) b.outcome = 'retreated';
-  else b.retreatCooldown = RETREAT_RETRY_MS;
+  if (ok) {
+    b.outcome = 'retreated';
+    aspirantsRetreat(b, events);
+  } else b.retreatCooldown = RETREAT_RETRY_MS;
   return ok;
 }
 

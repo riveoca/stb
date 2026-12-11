@@ -1,5 +1,6 @@
 import { survival } from './estimate';
 import { attemptRetreat, foeName, lifeShare, retreatOdds } from './battle';
+import { applyAspirant } from './aspirants';
 import { applyEncounter, checkOdds, timeoutEncounter } from './encounters';
 import { chance } from './rng';
 import { assessRisk } from './risk';
@@ -55,6 +56,7 @@ export function choose(b: Battle, key: string, auto = false): SimEvent[] {
   events.push({ type: 'chosen', kind: d.kind, choice: key, auto });
   if (d.kind === 'lowLife') applyLowLife(b, d, key, events);
   else if (d.kind === 'bigWave') applyBigWave(b, key, events);
+  else if (d.kind === 'aspirant') applyAspirant(b, d, key, events);
   else applyEncounter(b, d, key, events);
   return events;
 }

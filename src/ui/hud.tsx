@@ -144,7 +144,7 @@ export function Readings({ game, potions = true }: { game: Snapshot; potions?: b
 }
 
 /** The actions: who decides, leaving town, the map, and the other view. */
-export function Actions({ game, onMap, onView, viewIcon, viewTitle, small = false, menu = false }: { game: Snapshot; onMap: () => void; onView?: () => void; viewIcon?: string; viewTitle?: string; small?: boolean; menu?: boolean }): React.JSX.Element {
+export function Actions({ game, onMap, onAspirants, onView, viewIcon, viewTitle, small = false, menu = false }: { game: Snapshot; onMap: () => void; onAspirants?: () => void; onView?: () => void; viewIcon?: string; viewTitle?: string; small?: boolean; menu?: boolean }): React.JSX.Element {
   const active = game.mode === 'active';
   if (menu) {
     // Short of room: who decides stays at hand, the rest goes in a drop-down
@@ -162,6 +162,7 @@ export function Actions({ game, onMap, onView, viewIcon, viewTitle, small = fals
             <>
               {game.setting === 'ciudad' && <Item icon={iField} label={small ? 'Al campo' : 'Salir al campo'} onClick={() => { setOut(); close(); }} />}
               {game.places.length > 0 && <Item icon={iMap} label="Mapa" n={game.places.length} onClick={() => { onMap(); close(); }} />}
+              {game.aspirants.length > 0 && onAspirants !== undefined && <Item icon={iParty} label="Aspirantes" n={game.aspirants.length} onClick={() => { onAspirants(); close(); }} />}
               {onView !== undefined && viewIcon !== undefined && <Item icon={viewIcon} label={viewTitle ?? ''} onClick={() => { close(); onView(); }} />}
               {import.meta.env.DEV && <Item icon={iSkull} label={small ? 'Revivir' : 'Trampa: revivir'} onClick={() => { reviveFallen(); close(); }} />}
               {isTauri() && <PowerItem short={small} />}

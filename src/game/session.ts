@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
+import { requestMet, requestProgress } from '@/sim/aspirants';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
 import { choose, setMode, wait } from '@/sim/decisions';
 import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
@@ -35,6 +36,23 @@ export interface PartyLine {
   alive: boolean;
 }
 
+/** Someone waiting at the rest spot, for the interface (sim/aspirants). */
+export interface AspirantLine {
+  id: string;
+  name: string;
+  weapon: string;
+  level: number;
+  mood: string;
+  story: string;
+  request: string;
+  /** How far along the request is: [done, need]. */
+  progress: [number, number];
+  met: boolean;
+  /** Seconds of patience left, and the share left (0…1). */
+  patience: number;
+  patienceShare: number;
+}
+
 export interface Snapshot {
   floor: number;
   /** Where the party is (town: safe, no waves), and in town the seconds left before setting out. */
@@ -61,6 +79,7 @@ export interface Snapshot {
   message: string | null;
   party: PartyLine[];
   monument: Fallen[];
+  aspirants: AspirantLine[];
 }
 
 export const useGame = create<Snapshot>(() => ({
@@ -82,6 +101,7 @@ export const useGame = create<Snapshot>(() => ({
   message: null,
   party: [],
   monument: [],
+  aspirants: [],
 }));
 
 /** Sessions alive right now (normally one; React's StrictMode briefly makes two and throws one away, in any
@@ -160,6 +180,7 @@ export class Session {
         setting: 'ciudad',
         rested: false,
         clock: saved.clock,
+        aspirants: saved.aspirants ?? [],
       });
       this.noticeLeft = NOTICE_MS;
       useGame.setState({ notice: `Partida cargada: piso ${saved.floor}.` });
@@ -197,6 +218,7 @@ export class Session {
       clock: b.clock,
       mode: b.mode,
       monument: [...useGame.getState().monument, ...b.fallen],
+      aspirants: b.aspirants,
     });
   }
 
@@ -247,7 +269,7 @@ export class Session {
     const names = new Set(back.map((a) => a.name));
     useGame.setState({ monument: monument.filter((f) => !names.has(f.name)) });
     b.fallen = [];
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock });
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants });
     this.noticeLeft = NOTICE_MS;
     useGame.setState({ notice: `Trampa: vuelven ${back.map((a) => a.name).join(' y ')}.` });
     this.publish(null);
@@ -345,7 +367,9 @@ export class Session {
     // The map goes with the party too (a journey under way does not).
     const places = b.outcome === 'gameOver' ? [] : b.places;
     // Every outing starts in town (the inn, the market) and then heads for the fields.
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock });
+    // Those waiting at the rest spot go on waiting (a game over sends them off).
+    const aspirants = b.outcome === 'gameOver' ? [] : b.aspirants;
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock, aspirants });
     this.publish(null);
     this.save();
   }
@@ -368,6 +392,22 @@ export class Session {
       travel: travellingTo(b)?.name ?? null,
       decision: b.decision === null ? null : { ...b.decision, options: [...b.decision.options] },
       message,
+      aspirants: b.aspirants.map((x) => {
+        const progress = requestProgress(b, x);
+        return {
+          id: x.id,
+          name: x.name,
+          weapon: x.weapon,
+          level: x.level,
+          mood: x.mood,
+          story: x.story,
+          request: x.request.text,
+          progress,
+          met: requestMet(b, x),
+          patience: Math.ceil(x.patience / 1000),
+          patienceShare: x.patience / Math.max(1, x.patienceTotal),
+        };
+      }),
       party: b.party.map((a) => ({
         id: a.id,
         name: a.name,
@@ -385,6 +425,7 @@ function describeWorld(events: SimEvent[], b: Battle): string | null {
   for (const e of events) {
     if (e.type === 'setting') return `Salís de la ciudad: ${SCENE_NAME[b.biome].toLowerCase()}.`;
     if (e.type === 'time') return e.night ? 'Cae la noche: los monstruos se vuelven más peligrosos.' : 'Amanece.';
+    if (e.type === 'aspirant') return e.text;
   }
   return null;
 }
@@ -394,6 +435,8 @@ function describe(events: SimEvent[], b: Battle): string | null {
   const name = (id: string | undefined): string => b.party.find((a) => a.id === id)?.name ?? '';
   for (const e of events) {
     switch (e.type) {
+      case 'aspirant':
+        return e.text;
       case 'potion':
         return `${name(e.to)} bebe una poción (+${e.amount}).`;
       case 'swap':

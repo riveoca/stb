@@ -1,9 +1,10 @@
-import { Application, Assets, Container, Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { Application, Assets, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { ART_H, ART_W, GROUND_Y } from './layout';
 import { Session, useGame } from './session';
 import { ALL_FOES } from '@/data/biomes';
 import type { WeaponKind } from '@/data/weapons';
 import { statsOf } from '@/sim/stats';
+import { requestMet } from '@/sim/aspirants';
 import type { SimEvent } from '@/sim/types';
 import figsJson from '@/assets/figs/figs.json';
 import biomesJson from '@/assets/backdrops/biomes.json';
@@ -19,7 +20,7 @@ const SCENES = biomesJson.biomes as Record<Scene, { layers: { name: string; fact
 const NIGHT_TINT = 0x5c6aa8;
 const propUrls = import.meta.glob('../assets/props/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** Where an encounter's prop stands (art px), and how long it stays once the encounter is over. */
-const PROP_X = 330;
+const PROP_X = 430;
 const PROP_LINGER_MS = 3000;
 const figUrls = import.meta.glob('../assets/figs/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -52,11 +53,16 @@ const HERO_LOOK: Record<WeaponKind, { sprite: string; tint: number }> = {
 
 /** Where the party stands: the front row's first hero here, nearest the foes, and everyone else in one line behind
  *  (front row, then back row), each spaced by how wide it and its neighbour are, so nobody overlaps. In art px. */
-const PARTY_X = 268;
+const PARTY_X = 396;
 const PARTY_GAP = 1;
 const SPAN_DEFAULT: [number, number] = [20, 20];
 /** Where foes line up, in art px. */
-const FOE_X = [318, 352, 386];
+const FOE_X = [446, 480, 514];
+/** The rest spot on the left (docs/DISENO.md §4b-bis): the tent, the campfire, and where the aspirants stand. */
+const REST = { tent: 62, fire: 96, aspirants: [128, 162, 196] } as const;
+/** Patience bars over the aspirants: running out (amber), request met (green). */
+const PATIENCE_COLOR = 0xe0a040;
+const MET_COLOR = 0x6ad16a;
 const FOE_ENTRY = 160; // px a new foe walks in from
 const SCROLL_SPEED = 0.05; // art px per ms while the party walks between waves
 
@@ -229,6 +235,45 @@ export async function createStrip(): Promise<StripHandle> {
     }
   };
 
+  // The rest spot: a tent and a campfire on the left, where aspirants wait to join (sim/aspirants).
+  const rest = new Container();
+  world.addChildAt(rest, 0);
+  const tent = new Sprite(props.get('tent') ?? Texture.EMPTY);
+  tent.anchor.set(0.5, 1);
+  tent.position.set(REST.tent, GROUND_Y + 1);
+  rest.addChild(tent);
+  const fire = makeFig('prop_campfire');
+  if (fire !== null) {
+    fire.sprite.position.set(REST.fire, GROUND_Y);
+    fire.loop('idle');
+    rest.addChild(fire.sprite);
+  }
+  /** One view per aspirant, each with its own hue so they don't read as the party's own heroes. */
+  const waiting = new Map<string, FigView>();
+  const hueOf = (id: string): number => {
+    let h = 0;
+    for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return 40 + (h % 280);
+  };
+  const syncAspirants = (): void => {
+    const ids = new Set(session.battle.aspirants.map((x) => x.id));
+    for (const [id, v] of waiting) {
+      if (ids.has(id)) continue;
+      v.sprite.destroy();
+      waiting.delete(id);
+    }
+    for (const x of session.battle.aspirants) {
+      if (waiting.has(x.id)) continue;
+      const v = makeFig(HERO_LOOK[x.weapon].sprite);
+      if (v === null) continue;
+      const hue = new ColorMatrixFilter();
+      hue.hue(hueOf(x.id), false);
+      v.sprite.filters = [hue];
+      waiting.set(x.id, v);
+      rest.addChild(v.sprite);
+    }
+  };
+
   const resetParty = (): void => {
     for (const v of heroes.values()) v.sprite.destroy();
     heroes.clear();
@@ -310,6 +355,7 @@ export async function createStrip(): Promise<StripHandle> {
     world.tint = night ? 0xb4bce6 : 0xffffff;
     if (fresh) resetParty();
     if (events.some((e) => e.type === 'joined' || e.type === 'left')) syncParty();
+    syncAspirants();
     events.forEach(onEvent);
 
     const b = session.battle;
@@ -357,6 +403,15 @@ export async function createStrip(): Promise<StripHandle> {
       if (a.alive) v.loop(walking ? 'run' : 'idle');
       v.update(dt);
     }
+    // The rest spot: the campfire burns, the aspirants wait in their places.
+    fire?.update(dt);
+    session.battle.aspirants.forEach((x, i) => {
+      const v = waiting.get(x.id);
+      if (v === undefined) return;
+      v.sprite.position.set(REST.aspirants[i] ?? REST.aspirants[0], GROUND_Y);
+      v.loop('idle');
+      v.update(dt);
+    });
     // Foes: walk in, then hold their slot; the dead play out their fall and are removed.
     let slot = 0;
     for (const [id, f] of foes) {
@@ -378,6 +433,12 @@ export async function createStrip(): Promise<StripHandle> {
     for (const a of b.party) {
       const v = heroes.get(a.id);
       if (v && a.alive) lifeBar(bars, v.sprite.x, a.hp / statsOf(a).maxHp, a.isPlayer ? 0xffd75e : 0x6ad16a);
+    }
+    for (const x of b.aspirants) {
+      const v = waiting.get(x.id);
+      if (v === undefined) continue;
+      const met = requestMet(b, x);
+      lifeBar(bars, v.sprite.x, met ? 1 : x.patience / Math.max(1, x.patienceTotal), met ? MET_COLOR : PATIENCE_COLOR);
     }
     for (const f of b.foes) {
       const v = foes.get(f.id);

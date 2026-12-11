@@ -166,6 +166,29 @@ Cada candidato tiene:
 
 **Despedir** a alguien libera la plaza. **Moral** (opcional, fase posterior): rasgos y derrotas la suben o bajan.
 
+### 4b-bis. Aspirantes: los que esperan para unirse
+
+A la **izquierda de la tira** está el **lugar de reposo** de la zona (una fogata con su tienda): el borde de la
+ciudad o el campamento. Ahí aparecen, en reposo, **aspirantes**: aventureros dispuestos a unirse al grupo, cada uno
+con su **historia**, su **petición** y su **paciencia**. Caben hasta tres a la vez.
+
+- **Peticiones** (lo que piden para unirse):
+  - **Prueba de valía:** matar N monstruos, aguantar N oleadas seguidas sin retirarse, tumbar a un monstruo raro.
+  - **Pago:** oro, más cuanto mejor es el aspirante (y más si es codicioso).
+  - **Favor con historia:** «los jabalíes arrasaron mi granja: acaba con 8», «las arañas se llevaron a mi hermano».
+    Se cumple matando a ese monstruo de la zona.
+  - **Condición del grupo:** «solo voy si hay un sanador», «no viajo con cobardes», «solo con un líder de nivel N».
+- **Paciencia:** cada uno espera un tiempo que depende de la petición y de su **carácter** (las personalidades de
+  los encuentros, `src/data/moods.ts`): el amable espera mucho, el violento y el orgulloso poco. Además reaccionan:
+  el cobarde se va si muere alguien del grupo, el orgulloso si el grupo se retira. Si se agota, se marchan.
+- **Unirse:** al cumplirse la petición sale una decisión («¿se une?»). En modo farmeo se une solo si hay sitio. Si
+  el grupo está lleno (5), espera hasta que haya sitio o se le acabe la paciencia.
+- **Se ven** en la tira con una barra de paciencia encima, y en el menú ☰ → «Aspirantes» con su historia, su
+  petición, cuánto llevan y cuánto les queda.
+- Siguen al grupo de batalla en batalla y se guardan con la partida; se pierden si muere tu personaje.
+- Conviven con los encuentros de reclutas que se unen al momento (voluntarios, el retador vencido…).
+- Ritmo de pruebas: sale uno nuevo de vez en cuando (más en la ciudad), paciencias de unos minutos.
+
 ### 4c. La muerte es permanente
 
 - Un **compañero** que muere **desaparece para siempre**. *Propuesta:* su equipo se pierde con él, salvo lo que

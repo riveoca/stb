@@ -1,4 +1,6 @@
 import type { Biome } from '@/data/biomes';
+import type { RequestKind } from '@/data/aspirants';
+import type { Mood } from '@/data/moods';
 import type { Rng } from './rng';
 import type { Row, WeaponKind } from '@/data/weapons';
 
@@ -53,7 +55,7 @@ export interface Foe {
   elite: boolean;
 }
 
-export type DecisionKind = 'lowLife' | 'bigWave' | 'encounter';
+export type DecisionKind = 'lowLife' | 'bigWave' | 'encounter' | 'aspirant';
 
 /** Values an encounter rolled when it came up (names, places, prices…), kept with its decision. */
 export type Vars = Record<string, string | number>;
@@ -129,6 +131,36 @@ export type Outcome = 'fighting' | 'retreated' | 'gameOver';
  *  fields are where monsters roam. Every encounter says where it can happen (data/encounters `where`). */
 export type Setting = 'ciudad' | 'campo';
 
+/** What an aspirant asks before joining (data/aspirants). `done` counts up to `need` for the ones the party plays
+ *  out (kills, waves, a rare foe, a favour); gold and party conditions are checked as they are. */
+export interface AspirantRequest {
+  kind: RequestKind;
+  /** As they say it. */
+  text: string;
+  need: number;
+  done: number;
+  /** For a favour: the monster kind (data/biomes foe key) they want dead. */
+  foe?: string;
+}
+
+/** Someone waiting at the rest spot to join the party (docs/DISENO.md §4b-bis). Kept from battle to battle. */
+export interface Aspirant {
+  id: string;
+  name: string;
+  weapon: WeaponKind;
+  level: number;
+  traits: TraitKey[];
+  mood: Mood;
+  /** Who they are and why they want to join. */
+  story: string;
+  request: AspirantRequest;
+  /** Ms of patience left, and what it started at. */
+  patience: number;
+  patienceTotal: number;
+  /** Ms until they may be asked again after «Más tarde» (0: whenever the request is met). */
+  askIn: number;
+}
+
 export interface Fallen {
   name: string;
   level: number;
@@ -182,6 +214,12 @@ export interface Battle {
   outcome: Outcome;
   /** Who died in this battle (for the Monument). */
   fallen: Fallen[];
+  /** Waiting at the rest spot to join (sim/aspirants). */
+  aspirants: Aspirant[];
+  /** The aspirants' own dice, apart from the fight's, so who turns up never changes how the waves go. */
+  aspRng: Rng;
+  /** Ms until the next chance of a new aspirant turning up. */
+  aspirantIn: number;
 }
 
 /** What happened during a step, for the renderer, the log and the tests. */
@@ -205,4 +243,5 @@ export type SimEvent =
   | { type: 'time'; night: boolean }
   | { type: 'joined'; who: string }
   | { type: 'left'; who: string }
+  | { type: 'aspirant'; who: string; what: 'came' | 'met' | 'joined' | 'left'; text: string }
   | { type: 'gameOver' };
