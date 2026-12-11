@@ -434,6 +434,8 @@ export async function createStrip(): Promise<StripHandle> {
     session.battle.aspirants.forEach((x, i) => {
       const v = waiting.get(x.id);
       if (v === undefined) return;
+      // the full view has room for three; the rest are in the panel (and in the compact bar's rest spot)
+      v.sprite.visible = i < REST.aspirants.length;
       v.sprite.position.set(REST.aspirants[i] ?? REST.aspirants[0], GROUND_Y);
       v.loop('idle');
       v.update(dt);

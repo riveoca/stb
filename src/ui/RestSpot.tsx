@@ -26,8 +26,9 @@ const sheetUrl = (name: string): string | undefined => urls[`../assets/figs/${na
 const GROUND = 45;
 /** Where the fire and the aspirants stand, from the scene's left edge. */
 const FIRE_X = 76;
-const STEP = 36;
-export const REST_SPOT_WIDTH = FIRE_X + 3 * STEP + 14;
+const STEP = 30;
+/** The rest spot's width for `n` aspirants waiting. */
+export const restSpotWidth = (n: number): number => FIRE_X + Math.max(1, n) * STEP + 14;
 
 /** A still prop (props/*.png), its bottom centre at `x` on the ground. */
 function Prop({ url, x, w, h }: { url: string; x: number; w: number; h: number }): React.JSX.Element {
@@ -84,11 +85,11 @@ export function RestSpot({ aspirants, kind, onOpen }: { aspirants: AspirantLine[
   // Nobody waiting: no rest place, the left side is the same landscape as the fight
   if (aspirants.length === 0) return null;
   return (
-    <div style={{ position: 'relative', width: REST_SPOT_WIDTH, height: '100%', pointerEvents: 'none' }}>
+    <div style={{ position: 'relative', width: restSpotWidth(aspirants.length), height: '100%', pointerEvents: 'none' }}>
       <style>{CSS}</style>
       <Decor kind={kind} />
       {kind !== 'ciudad' && <Figure name="prop_campfire" x={FIRE_X} />}
-      {aspirants.slice(0, 3).map((a, i) => {
+      {aspirants.map((a, i) => {
         const x = FIRE_X + (i + 1) * STEP;
         const share = a.met ? 1 : Math.max(0, Math.min(1, a.patienceShare));
         return (

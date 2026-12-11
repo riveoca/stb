@@ -113,38 +113,43 @@ export function Key({ icon, label, title, onClick, gold = false, small = false }
 /** Everything the party's state says, as signs: floor, place and hour, life, levels, gold, potions, risk. */
 const LEVEL_TONE = { bien: INK.good, regular: INK.gold, mal: INK.bad } as const;
 
-/** Food, sanity, fatigue and morale (sim/survival): in the compact bar a coloured mark each (the rations' count),
- *  the numbers in the tooltips; in the full view the numbers too. */
+/** What each survival level is called when it is not fine (the compact bar says only those, in words). */
+const TROUBLE: Record<'food' | 'mind' | 'rest' | 'morale', { regular: string; mal: string }> = {
+  food: { regular: 'poca comida', mal: 'hambre' },
+  mind: { regular: 'tensos', mal: 'al borde' },
+  rest: { regular: 'cansados', mal: 'agotados' },
+  morale: { regular: 'desanimados', mal: 'sin moral' },
+};
+
+/** Food, sanity, fatigue and morale (sim/survival). Full view: the four signs with their numbers. Compact bar: only
+ *  what is going wrong, its sign and a word ("hambre", "cansados"); nothing when all is well. */
 function Survival({ game, tight }: { game: Snapshot; tight: boolean }): React.JSX.Element {
   const s = game.survival;
   const l = s.levels;
-  const mark = (v: string): string => (tight ? '●' : v);
+  const titles = {
+    food: `Comida: ${s.food} raciones de ${s.foodMax}. El grupo come fuera de la ciudad y compra en ella. Sin comida: hambre (pegan menos, baja la moral, sube la tensión).`,
+    mind: `Cordura: la mayor tensión es ${s.stress}%${s.stressWho !== '' ? ` (${s.stressWho})` : ''}. Sube con muertes, élites, noches y hambre; baja en la ciudad. Alta: pegan menos y pueden quedarse paralizados.`,
+    rest: `Fatiga: la mayor es ${s.fatigue}%${s.fatigueWho !== '' ? ` (${s.fatigueWho})` : ''}. Sube con cada oleada; se descansa en la ciudad. Alta: más lentos y esquivan menos.`,
+    morale: `Moral del grupo: ${s.morale}%. Sube con victorias, élites y niveles; baja con muertes, retiradas y hambre. Alta: pegan más y vienen más aspirantes, que esperan más; baja: lo contrario.`,
+  };
+  const icons = { food: iFood, mind: iMind, rest: iRest, morale: iMorale };
+  if (tight) {
+    const bad = (['food', 'mind', 'rest', 'morale'] as const).filter((k) => l[k] !== 'bien');
+    return (
+      <>
+        {bad.map((k) => {
+          const lv = l[k] as 'regular' | 'mal';
+          return <Stat key={k} icon={icons[k]} value={TROUBLE[k][lv]} color={LEVEL_TONE[lv]} title={titles[k]} />;
+        })}
+      </>
+    );
+  }
   return (
     <>
-      <Stat
-        icon={iFood}
-        value={Math.floor(s.food)}
-        color={LEVEL_TONE[l.food]}
-        title={`Comida: ${s.food} raciones de ${s.foodMax}. El grupo come fuera de la ciudad y compra en ella. Sin comida: hambre (pegan menos, baja la moral, sube la tensión).`}
-      />
-      <Stat
-        icon={iMind}
-        value={mark(`${s.stress}%`)}
-        color={LEVEL_TONE[l.mind]}
-        title={`Cordura: la mayor tensión es ${s.stress}%${s.stressWho !== '' ? ` (${s.stressWho})` : ''}. Sube con muertes, élites, noches y hambre; baja en la ciudad. Alta: pegan menos y pueden quedarse paralizados.`}
-      />
-      <Stat
-        icon={iRest}
-        value={mark(`${s.fatigue}%`)}
-        color={LEVEL_TONE[l.rest]}
-        title={`Fatiga: la mayor es ${s.fatigue}%${s.fatigueWho !== '' ? ` (${s.fatigueWho})` : ''}. Sube con cada oleada; se descansa en la ciudad. Alta: más lentos y esquivan menos.`}
-      />
-      <Stat
-        icon={iMorale}
-        value={mark(`${s.morale}%`)}
-        color={LEVEL_TONE[l.morale]}
-        title={`Moral del grupo: ${s.morale}%. Sube con victorias, élites y niveles; baja con muertes, retiradas y hambre. Alta: pegan más y vienen más aspirantes, que esperan más; baja: lo contrario.`}
-      />
+      <Stat icon={iFood} value={Math.floor(s.food)} color={LEVEL_TONE[l.food]} title={titles.food} />
+      <Stat icon={iMind} value={`${s.stress}%`} color={LEVEL_TONE[l.mind]} title={titles.mind} />
+      <Stat icon={iRest} value={`${s.fatigue}%`} color={LEVEL_TONE[l.rest]} title={titles.rest} />
+      <Stat icon={iMorale} value={`${s.morale}%`} color={LEVEL_TONE[l.morale]} title={titles.morale} />
     </>
   );
 }
@@ -156,7 +161,8 @@ function short(n: number): string {
   return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')}M`;
 }
 
-/** `tight`: the compact bar's short form (numbers shortened, the risk as a coloured mark, town's seconds only). */
+/** `tight`: the compact bar's short form: floor, life and gold; the hour only in town (its countdown); survival and
+ *  risk only when something is wrong, in words. */
 export function Readings({ game, potions = true, tight = false }: { game: Snapshot; potions?: boolean; tight?: boolean }): React.JSX.Element {
   const alive = game.party.filter((p) => p.alive);
   const hp = alive.reduce((n, p) => n + p.hp, 0);
@@ -170,6 +176,7 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
       <span title={`Piso ${game.floor} de 100`} style={{ font: "24px/16px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}`, whiteSpace: 'nowrap' }}>
         {tight ? `P${game.floor}` : `Piso ${game.floor}`}
       </span>
+      {(!tight || town) && (
       <Stat
         icon={game.night ? iMoon : iSun}
         value={tight ? '' : town ? 'Ciudad' : SCENE_NAME[game.scene]}
@@ -177,6 +184,7 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
         sub={town ? `${game.townLeft}s` : undefined}
         title={`${game.night ? 'Noche: los monstruos pegan más fuerte y hay más élites.' : 'Día.'} ${town ? 'En la ciudad no hay monstruos; el grupo sale al campo cuando acaba la cuenta.' : 'En el campo.'}`}
       />
+      )}
       <Stat
         icon={iHeart}
         value={`${life}%`}
@@ -193,7 +201,10 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
       )}
       <Stat icon={iGold} value={tight ? short(game.gold) : game.gold} color={INK.goldHi} title={`Oro: ${game.gold}`} />
       {potions && <Stat icon={iPotion} value={game.potions} title="Pociones: cada una cura a quien más lo necesita" />}
-      <Stat icon={iSword} value={tight ? '●' : game.risk} color={RISK_TONE[game.risk]} title={`Riesgo de la pelea: ${game.risk}. Nivel medio del grupo ${level}, monstruos del piso ${zone}.`} />
+      {/* compact: the risk only when it is worth a look */}
+      {(!tight || game.risk === 'alto' || game.risk === 'mortal') && (
+        <Stat icon={iSword} value={tight ? `riesgo ${game.risk}` : game.risk} color={RISK_TONE[game.risk]} title={`Riesgo de la pelea: ${game.risk}. Nivel medio del grupo ${level}, monstruos del piso ${zone}.`} />
+      )}
     </>
   );
 }

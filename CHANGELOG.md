@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Barra compacta más corta: a la izquierda solo quedan piso, vida y oro; el resto solo cuando algo va mal. Caben
+  hasta 5 aspirantes.
+
 ## [1.11.1] - 2026-12-11
 
 ### Corregido

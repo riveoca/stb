@@ -8,7 +8,7 @@ import { isTauri } from '@/platform/tauri';
 import biomesJson from '@/assets/backdrops/biomes.json';
 import { REST_NAME, REST_PLACE, type Scene } from '@/data/biomes';
 import { setCompactView, useCompactView } from '@/platform/viewMode';
-import { RestSpot, REST_SPOT_WIDTH } from '@/ui/RestSpot';
+import { RestSpot, restSpotWidth } from '@/ui/RestSpot';
 
 // The two views of docs/DISENO.md §8, both drawn from the window's top-left (see game/layout.ts):
 // - compact: the fight band, framed like the Ubuntu Dock; a click opens the full view;
@@ -242,7 +242,7 @@ export function App(): React.JSX.Element {
               }}
             />
             {/* The rest spot ("la ciudad"): the campfire and the aspirants, at the left side's end by the dock. */}
-            <div style={{ position: 'absolute', left: FRAME + side - REST_SPOT_WIDTH, top: 0, height: COMPACT.height }}>
+            <div style={{ position: 'absolute', left: FRAME + side - restSpotWidth(game.aspirants.length), top: 0, height: COMPACT.height }}>
               <RestSpot aspirants={game.aspirants} kind={REST_PLACE[game.scene]} onOpen={openAspirants} />
             </div>
             <div

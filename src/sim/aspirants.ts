@@ -16,7 +16,7 @@ import type { Adventurer, Aspirant, AspirantRequest, Battle, Decision, Foe, SimE
 // patience runs out, or something the party does puts them off, they leave. Deterministic, from the battle's rng.
 
 /** At most this many wait at once (the rest spot's room on the strip). */
-export const MAX_ASPIRANTS = 3;
+export const MAX_ASPIRANTS = 5;
 /** The party's size limit (docs/DISENO.md §4b). */
 export const MAX_PARTY = 5;
 /** How often someone new may turn up, and the chance each time (TESTING PACE: often). Busier in town. */
