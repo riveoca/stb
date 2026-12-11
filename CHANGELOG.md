@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.10.0] - 2026-12-11
+
 ### Añadido
 
 - Armas hechas de materiales por partes: la hoja (o la cabeza de la maza) y la empuñadura (o el mango) tienen cada
@@ -129,4 +131,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.7.0]: https://github.com/riveoca/stb/compare/v1.6.1...v1.7.0
 [1.8.0]: https://github.com/riveoca/stb/compare/v1.7.0...v1.8.0
 [1.9.0]: https://github.com/riveoca/stb/compare/v1.8.0...v1.9.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.9.0...HEAD
+[1.10.0]: https://github.com/riveoca/stb/compare/v1.9.0...v1.10.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.10.0...HEAD

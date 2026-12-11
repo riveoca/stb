@@ -1,6 +1,6 @@
 [package]
 name = "stb"
-version = "1.9.0"
+version = "1.10.0"
 description = "STB — idle RPG de una torre de 100 pisos en la barra de tareas"
 edition = "2021"
 
