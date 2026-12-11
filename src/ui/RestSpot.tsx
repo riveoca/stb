@@ -24,34 +24,41 @@ const sheetUrl = (name: string): string | undefined => urls[`../assets/figs/${na
 
 /** The ground line inside the band (as in the fight on the right: art rows from GROUND_Y - 45). */
 const GROUND = 45;
-/** Where the fire and the aspirants stand, from the scene's left edge. */
-const FIRE_X = 76;
+/** How far apart the aspirants stand (closer when there are many and little room). */
 const STEP = 30;
-/** The rest spot's width for `n` aspirants waiting. */
-export const restSpotWidth = (n: number): number => FIRE_X + Math.max(1, n) * STEP + 14;
-
+const MIN_STEP = 18;
+/** Half the camp's width (tents and fire, or the board), from its centre; the aspirants start past it. */
+const CAMP_HALF: Record<RestKind, number> = { campamento: 52, pueblo: 30, ciudad: 18 };
 /** A still prop (props/*.png), its bottom centre at `x` on the ground. */
 function Prop({ url, x, w, h }: { url: string; x: number; w: number; h: number }): React.JSX.Element {
   return <img src={url} alt="" width={w} height={h} style={{ position: 'absolute', left: x - w / 2, top: GROUND + 1 - h, imageRendering: 'pixelated', pointerEvents: 'none' }} />;
 }
 
-/** What stands behind the aspirants: a camp's tents, a village's notice board by the fire, the town's board alone. */
-function Decor({ kind }: { kind: RestKind }): React.JSX.Element {
+/** The camp, centred on `cx`: two tents with the fire between them, a village's board by the fire, the town's board. */
+function Camp({ kind, cx }: { kind: RestKind; cx: number }): React.JSX.Element {
   if (kind === 'campamento')
     return (
       <>
-        <Prop url={tentUrl} x={22} w={48} h={40} />
-        <Prop url={tentUrl} x={52} w={48} h={40} />
+        <Prop url={tentUrl} x={cx - 26} w={48} h={40} />
+        <Prop url={tentUrl} x={cx + 26} w={48} h={40} />
+        <Figure name="prop_campfire" x={cx} />
       </>
     );
-  return <Prop url={signUrl} x={kind === 'ciudad' ? 64 : 46} w={32} h={40} />;
+  if (kind === 'pueblo')
+    return (
+      <>
+        <Prop url={signUrl} x={cx - 12} w={32} h={40} />
+        <Figure name="prop_campfire" x={cx + 12} />
+      </>
+    );
+  return <Prop url={signUrl} x={cx} w={32} h={40} />;
 }
 
 const WEAPON_WORD: Record<string, string> = { sword: 'espada', shield: 'escudo', rapier: 'estoque', daggers: 'dagas', mace: 'maza' };
 
 const CSS = `@keyframes stb-idle { to { background-position-x: var(--end); } }`;
 
-function Figure({ name, x, title, onClick, waiting = false, src }: { name: string; x: number; title?: string; onClick?: () => void; waiting?: boolean; src?: string | null }): React.JSX.Element | null {
+function Figure({ name, x, title, onClick, waiting = false, src, flip = false }: { name: string; x: number; title?: string; onClick?: () => void; waiting?: boolean; src?: string | null; flip?: boolean }): React.JSX.Element | null {
   const f = FIGS[name];
   const url = src ?? sheetUrl(name);
   const idle = f?.anims.idle;
@@ -70,6 +77,9 @@ function Figure({ name, x, title, onClick, waiting = false, src }: { name: strin
         backgroundImage: `url(${url})`,
         backgroundPositionY: -idle.row * f.h,
         imageRendering: 'pixelated',
+        // facing left: mirrored about where they stand
+        transform: flip ? 'scaleX(-1)' : undefined,
+        transformOrigin: `${f.root}px 0`,
         // waiting, not fighting: a little greyer, so they read as idle
         filter: waiting ? 'saturate(0.55) brightness(0.95)' : undefined,
         animation: `stb-idle ${total}ms steps(${idle.n}) infinite`,
@@ -81,16 +91,24 @@ function Figure({ name, x, title, onClick, waiting = false, src }: { name: strin
   );
 }
 
-export function RestSpot({ aspirants, kind, onOpen }: { aspirants: AspirantLine[]; kind: RestKind; onOpen: () => void }): React.JSX.Element | null {
+/** The rest spot: the camp in the middle, the aspirants on both sides of it (alternately left and right) facing it.
+ *  `room`: the width there is; the aspirants stand closer when it is short. */
+export function RestSpot({ aspirants, kind, onOpen, room }: { aspirants: AspirantLine[]; kind: RestKind; onOpen: () => void; room: number }): React.JSX.Element | null {
   // Nobody waiting: no rest place, the left side is the same landscape as the fight
   if (aspirants.length === 0) return null;
+  const half = CAMP_HALF[kind];
+  const perSide = Math.ceil(aspirants.length / 2);
+  const step = Math.max(MIN_STEP, Math.min(STEP, Math.floor((room - 2 * half - 24) / (2 * perSide))));
+  const width = 2 * (half + perSide * step) + 12;
+  const cx = width / 2;
   return (
-    <div style={{ position: 'relative', width: restSpotWidth(aspirants.length), height: '100%', pointerEvents: 'none' }}>
+    <div style={{ position: 'relative', width, height: '100%', pointerEvents: 'none' }}>
       <style>{CSS}</style>
-      <Decor kind={kind} />
-      {kind !== 'ciudad' && <Figure name="prop_campfire" x={FIRE_X} />}
+      <Camp kind={kind} cx={cx} />
       {aspirants.map((a, i) => {
-        const x = FIRE_X + (i + 1) * STEP;
+        const left = i % 2 === 0;
+        const k = Math.floor(i / 2);
+        const x = left ? cx - half - 6 - k * step : cx + half + 6 + k * step;
         const share = a.met ? 1 : Math.max(0, Math.min(1, a.patienceShare));
         return (
           <div key={a.id}>
@@ -98,6 +116,7 @@ export function RestSpot({ aspirants, kind, onOpen }: { aspirants: AspirantLine[
               name={spriteOf({ weapon: a.weapon as WeaponKind, look: a.look })}
               src={lookUrl(spriteOf({ weapon: a.weapon as WeaponKind, look: a.look }), a.weapon as WeaponKind, a.make)}
               waiting
+              flip={!left}
               x={x}
               title={`${a.name}${a.epithet !== null ? `, ${a.epithet}` : ''} (${WEAPON_WORD[a.weapon] ?? a.weapon} ${a.makeName}; nivel ${a.level}, ${a.mood}, ${a.skill}): «${a.request}»${a.met ? ' — cumplido' : ''}`}
               onClick={onOpen}

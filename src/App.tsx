@@ -72,6 +72,9 @@ export function App(): React.JSX.Element {
   const game = useGame();
   const host = useRef<HTMLDivElement>(null);
   const [showMap, setShowMap] = useState(false);
+  /** How wide the compact readings are: the rest spot starts just past them. */
+  const [infoW, setInfoW] = useState(160);
+  const restAt = 8 + Math.max(infoW, 120) + 4;
   const [showAspirants, setShowAspirants] = useState(false);
   const viewport = useViewportWidth();
   // Compact: the band spans the screen; each side keeps clear of the dock in the middle.
@@ -242,8 +245,8 @@ export function App(): React.JSX.Element {
               }}
             />
             {/* The rest spot ("la ciudad"): the campfire and the aspirants, right after the readings, to the left. */}
-            <div style={{ position: 'absolute', left: FRAME + REST_AT, top: 0, height: COMPACT.height }}>
-              <RestSpot aspirants={game.aspirants} kind={REST_PLACE[game.scene]} onOpen={openAspirants} />
+            <div style={{ position: 'absolute', left: FRAME + restAt, top: 0, height: COMPACT.height }}>
+              <RestSpot aspirants={game.aspirants} kind={REST_PLACE[game.scene]} onOpen={openAspirants} room={side - restAt - 4} />
             </div>
             <div
               style={{
@@ -266,7 +269,7 @@ export function App(): React.JSX.Element {
               ) : asking && game.decision !== null ? (
                 <CompactDecision decision={game.decision} />
               ) : (
-                <CompactInfo game={game} onMap={openMap} onAspirants={openAspirants} />
+                <CompactInfo game={game} onMap={openMap} onAspirants={openAspirants} onWidth={setInfoW} />
               )}
             </div>
             <div style={{ ...dockFrame, borderRadius: DOCK_RADIUS, animation: asking ? 'stb-call 1.4s ease-in-out infinite' : undefined }} />
@@ -277,12 +280,20 @@ export function App(): React.JSX.Element {
   );
 }
 
-/** Compact, left side, nothing to decide: how things stand (signs), then what the last answer did or the actions. */
-/** Where the compact bar's rest spot starts: just past the minimised readings and the buttons under them. */
-const REST_AT = 172;
-
-function CompactInfo({ game, onMap, onAspirants }: { game: Snapshot; onMap: () => void; onAspirants: () => void }): React.JSX.Element {
+/** Compact, left side, nothing to decide: how things stand (signs), then what the last answer did or the actions.
+ *  Tells how wide its readings are (`onWidth`), so the rest spot starts right after them. */
+function CompactInfo({ game, onMap, onAspirants, onWidth }: { game: Snapshot; onMap: () => void; onAspirants: () => void; onWidth: (w: number) => void }): React.JSX.Element {
   const [open, setOpen] = useState(false);
+  const readings = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = readings.current;
+    if (el === null) return;
+    const tell = (): void => onWidth(Math.ceil(el.scrollWidth));
+    tell();
+    const ro = new ResizeObserver(tell);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [onWidth]);
   return (
     <div className="stb-hud" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {open && (
@@ -296,11 +307,8 @@ function CompactInfo({ game, onMap, onAspirants }: { game: Snapshot; onMap: () =
           <span style={{ marginLeft: 'auto', font: "20px/16px 'Jersey 10'", color: INK.k6 }}>✕</span>
         </div>
       )}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', overflow: 'hidden', height: 18 }}>
+      <div ref={readings} style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', height: 18, width: 'max-content' }}>
         <Readings game={game} potions={false} tight />
-        <button type="button" className="stb-key small" title="Ver todos los datos del grupo" onClick={() => setOpen(true)} style={{ padding: '0 3px', fontSize: 16 }}>
-          + datos
-        </button>
         {game.mods.map((m) => (
           <span key={m.label} title={`${m.label}: ${m.waves} oleadas más`} style={modChip}>
             {m.label} {m.waves}
@@ -315,6 +323,9 @@ function CompactInfo({ game, onMap, onAspirants }: { game: Snapshot; onMap: () =
         ) : (
           <>
             <Actions game={game} onMap={onMap} onAspirants={onAspirants} onView={() => setCompactView(false)} viewIcon={EXPAND_ICON} viewTitle="Ampliar" small menu />
+            <button type="button" className="stb-key small" title="Ver todos los datos del grupo, con su nombre" onClick={() => setOpen(true)} style={{ padding: '0 3px', fontSize: 16 }}>
+              + datos
+            </button>
             {game.travel !== null && <span style={travelChip}>→ {game.travel}</span>}
           </>
         )}

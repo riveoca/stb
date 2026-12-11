@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- La vista minimizada vuelve a mostrar vida, comida y oro con icono y número.
+- El campamento (carpas y fogata) queda en el centro del descanso y los aspirantes esperan a ambos lados,
+  mirando hacia él.
+
 ## [1.14.0] - 2026-12-11
 
 ### Añadido

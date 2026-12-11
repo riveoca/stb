@@ -161,8 +161,8 @@ function Survival({ game, tight }: { game: Snapshot; tight: boolean }): React.JS
   );
 }
 
-/** `tight`: the compact bar's minimised form: the floor, the party's face, town's countdown, and the risk only when
- *  it is high. Everything else is in `Details`, opened with a button. */
+/** `tight`: the compact bar's minimised form: the floor, town's countdown, life, food, the party's face and gold, just
+ *  sign and number; the risk only when it is high. Everything else is in `Details`, opened with a button. */
 export function Readings({ game, potions = true, tight = false }: { game: Snapshot; potions?: boolean; tight?: boolean }): React.JSX.Element {
   const alive = game.party.filter((p) => p.alive);
   const hp = alive.reduce((n, p) => n + p.hp, 0);
@@ -185,15 +185,16 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
         title={`${game.night ? 'Noche: los monstruos pegan más fuerte y hay más élites.' : 'Día.'} ${town ? 'En la ciudad no hay monstruos; el grupo sale al campo cuando acaba la cuenta.' : 'En el campo.'}`}
       />
       )}
-      {!tight && (
+      {(
       <Stat
         icon={iHeart}
         value={`${life}%`}
         color={life >= 60 ? INK.good : life >= 30 ? INK.gold : INK.bad}
-        sub={alive.length < game.party.length ? `${alive.length}/${game.party.length}` : undefined}
+        sub={!tight && alive.length < game.party.length ? `${alive.length}/${game.party.length}` : undefined}
         title={`Vida del grupo: ${hp} de ${maxHp}. En pie: ${alive.length} de ${game.party.length}.`}
       />
       )}
+      {tight && <Stat icon={iFood} value={Math.floor(game.survival.food)} color={LEVEL_TONE[game.survival.levels.food]} title={`Comida: ${game.survival.food} raciones de ${game.survival.foodMax}.`} />}
       <Survival game={game} tight={tight} />
       {!tight && (
         <>
@@ -201,7 +202,7 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
           <Stat icon={iSkull} value={zone} color={INK.k8} title={`Nivel de los monstruos de este piso: ${zone}`} />
         </>
       )}
-      {!tight && <Stat icon={iGold} value={game.gold} color={INK.goldHi} title={`Oro: ${game.gold}`} />}
+      <Stat icon={iGold} value={tight ? short(game.gold) : game.gold} color={INK.goldHi} title={`Oro: ${game.gold}`} />
       {potions && <Stat icon={iPotion} value={game.potions} title="Pociones: cada una cura a quien más lo necesita" />}
       {/* compact: the risk only when it is worth a look */}
       {(!tight || game.risk === 'alto' || game.risk === 'mortal') && (
@@ -252,6 +253,13 @@ export function Details({ game }: { game: Snapshot }): React.JSX.Element {
       </div>
     </div>
   );
+}
+
+/** Big numbers short: 950, 12,4k, 70k, 1,2M. */
+function short(n: number): string {
+  if (n < 10_000) return String(n);
+  if (n < 1_000_000) return `${n < 100_000 ? (n / 1000).toFixed(1).replace('.', ',').replace(',0', '') : Math.floor(n / 1000)}k`;
+  return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')}M`;
 }
 
 /** The actions: who decides, leaving town, the map, and the other view. */
