@@ -113,16 +113,23 @@ export function Key({ icon, label, title, onClick, gold = false, small = false }
 /** Everything the party's state says, as signs: floor, place and hour, life, levels, gold, potions, risk. */
 const LEVEL_TONE = { bien: INK.good, regular: INK.gold, mal: INK.bad } as const;
 
-/** What each survival level is called when it is not fine (the compact bar says only those, in words). */
+/** What each survival level is called when it is not fine (said in the face's tooltip). */
 const TROUBLE: Record<'food' | 'mind' | 'rest' | 'morale', { regular: string; mal: string }> = {
   food: { regular: 'poca comida', mal: 'hambre' },
   mind: { regular: 'tensos', mal: 'al borde' },
   rest: { regular: 'cansados', mal: 'agotados' },
   morale: { regular: 'desanimados', mal: 'sin moral' },
 };
+/** The party's face in the compact bar: the worst trouble's, or how happy they are when there is none. */
+const FACE: Record<'food' | 'mind' | 'rest' | 'morale', { regular: string; mal: string }> = {
+  food: { regular: '😕', mal: '😫' },
+  mind: { regular: '😰', mal: '😱' },
+  rest: { regular: '🥱', mal: '😵' },
+  morale: { regular: '😔', mal: '😞' },
+};
 
-/** Food, sanity, fatigue and morale (sim/survival). Full view: the four signs with their numbers. Compact bar: only
- *  what is going wrong, its sign and a word ("hambre", "cansados"); nothing when all is well. */
+/** Food, sanity, fatigue and morale (sim/survival). Full view: the four signs with their numbers. Compact bar: one
+ *  face for how the party is (happy, fine, hungry, tired…), the details in its tooltip. */
 function Survival({ game, tight }: { game: Snapshot; tight: boolean }): React.JSX.Element {
   const s = game.survival;
   const l = s.levels;
@@ -132,16 +139,16 @@ function Survival({ game, tight }: { game: Snapshot; tight: boolean }): React.JS
     rest: `Fatiga: la mayor es ${s.fatigue}%${s.fatigueWho !== '' ? ` (${s.fatigueWho})` : ''}. Sube con cada oleada; se descansa en la ciudad. Alta: más lentos y esquivan menos.`,
     morale: `Moral del grupo: ${s.morale}%. Sube con victorias, élites y niveles; baja con muertes, retiradas y hambre. Alta: pegan más y vienen más aspirantes, que esperan más; baja: lo contrario.`,
   };
-  const icons = { food: iFood, mind: iMind, rest: iRest, morale: iMorale };
-  if (tight) {
-    const bad = (['food', 'mind', 'rest', 'morale'] as const).filter((k) => l[k] !== 'bien');
+    if (tight) {
+    const kinds = ['food', 'mind', 'rest', 'morale'] as const;
+    const worst = kinds.find((k) => l[k] === 'mal') ?? kinds.find((k) => l[k] === 'regular');
+    const face = worst === undefined ? (s.morale >= 75 ? '😄' : '🙂') : FACE[worst][l[worst] as 'regular' | 'mal'];
+    const said = kinds.filter((k) => l[k] !== 'bien').map((k) => TROUBLE[k][l[k] as 'regular' | 'mal']);
+    const title = `Cómo está el grupo: ${said.length === 0 ? (s.morale >= 75 ? 'felices' : 'bien') : said.join(', ')}.\n\n${kinds.map((k) => titles[k]).join('\n')}`;
     return (
-      <>
-        {bad.map((k) => {
-          const lv = l[k] as 'regular' | 'mal';
-          return <Stat key={k} icon={icons[k]} value={TROUBLE[k][lv]} color={LEVEL_TONE[lv]} title={titles[k]} />;
-        })}
-      </>
+      <span title={title} style={{ font: '15px/16px sans-serif', width: 18, textAlign: 'center' }}>
+        {face}
+      </span>
     );
   }
   return (

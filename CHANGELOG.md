@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Carita con el estado del grupo en la barra compacta (😄 felices, 🙂 bien, 🥱 cansados, 😫 hambre, 😰 tensos,
+  😔 desanimados…), con el detalle al pasar el ratón.
+
 ## [1.12.0] - 2026-12-11
 
 ### Cambiado
