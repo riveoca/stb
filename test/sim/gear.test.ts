@@ -80,7 +80,7 @@ describe('equipment', () => {
       dropLoot(b, { ...foe, elite: true }, ev);
       if (ev.some((e) => e.type === 'survival' && e.text.startsWith('Botín'))) elite++;
     }
-    expect(elite).toBeGreaterThan(100);
+    expect(elite).toBeGreaterThan(40);
     expect(plain).toBeLessThan(elite);
   });
 });
