@@ -68,7 +68,7 @@ export interface Foe {
   elite: boolean;
 }
 
-export type DecisionKind = 'lowLife' | 'bigWave' | 'encounter' | 'aspirant';
+export type DecisionKind = 'lowLife' | 'bigWave' | 'encounter' | 'aspirant' | 'home';
 
 /** Values an encounter rolled when it came up (names, places, prices…), kept with its decision. */
 export type Vars = Record<string, string | number>;
@@ -248,6 +248,10 @@ export interface Battle {
   aspRng: Rng;
   /** Ms until the next chance of a new aspirant turning up. */
   aspirantIn: number;
+  /** Ms left on the road back to town (0: not going back). Nothing attacks on the way; meals still go. */
+  homeward: number;
+  /** Ms before the party considers going back again (after choosing to stay out). */
+  homeAskIn: number;
 }
 
 /** What happened during a step, for the renderer, the log and the tests. */
@@ -272,5 +276,5 @@ export type SimEvent =
   | { type: 'joined'; who: string }
   | { type: 'left'; who: string }
   | { type: 'aspirant'; who: string; what: 'came' | 'met' | 'joined' | 'left'; text: string }
-  | { type: 'survival'; what: 'hungry' | 'fed' | 'breaking' | 'falter'; who?: string; text: string }
+  | { type: 'survival'; what: 'hungry' | 'fed' | 'breaking' | 'falter' | 'home' | 'cheer' | 'errand'; who?: string; text: string }
   | { type: 'gameOver' };

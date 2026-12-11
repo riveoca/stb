@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
 import { requestMet, requestProgress } from '@/sim/aspirants';
-import { levels, MAX_FOOD, START_MORALE } from '@/sim/survival';
+import { BAG_SLOTS, bagUsed, levels, MAX_FOOD, START_MORALE } from '@/sim/survival';
 import { lookName, skillOf, UNIQUES, type UniqueKey } from '@/data/heroes';
 import { WEAPONS } from '@/data/weapons';
 import { isFantasy, makeName, makeOf, type Make } from '@/data/materials';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
 import { choose, setMode, wait } from '@/sim/decisions';
 import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
-import { makeAdventurer, startingParty } from '@/sim/party';
+import { makeAdventurer, startingParty, veteranParty } from '@/sim/party';
 import { assessRisk, type RiskLabel } from '@/sim/risk';
 import { statsOf } from '@/sim/stats';
 import type { Adventurer, Battle, Decision, Fallen, Mode, Setting, SimEvent } from '@/sim/types';
@@ -74,6 +74,9 @@ export interface AspirantLine {
 export interface SurvivalLine {
   food: number;
   foodMax: number;
+  /** The bag: slots taken (rations and potions) and how many there are. */
+  bag: number;
+  bagMax: number;
   morale: number;
   /** The worst in the party (0…100), and who. */
   stress: number;
@@ -133,7 +136,7 @@ export const useGame = create<Snapshot>(() => ({
   party: [],
   monument: [],
   aspirants: [],
-  survival: { food: MAX_FOOD, foodMax: MAX_FOOD, morale: START_MORALE, stress: 0, stressWho: '', fatigue: 0, fatigueWho: '', levels: { food: 'bien', mind: 'bien', rest: 'bien', morale: 'bien' } },
+  survival: { food: MAX_FOOD, foodMax: MAX_FOOD, bag: MAX_FOOD, bagMax: BAG_SLOTS, morale: START_MORALE, stress: 0, stressWho: '', fatigue: 0, fatigueWho: '', levels: { food: 'bien', mind: 'bien', rest: 'bien', morale: 'bien' } },
 }));
 
 /** Sessions alive right now (normally one; React's StrictMode briefly makes two and throws one away, in any
@@ -206,7 +209,7 @@ export class Session {
         floor: saved.floor,
         party: saved.party,
         mode: saved.mode,
-        potions: START_POTIONS,
+        potions: saved.potions ?? START_POTIONS,
         gold: saved.gold,
         places: saved.places,
         setting: 'ciudad',
@@ -256,6 +259,7 @@ export class Session {
       aspirants: b.aspirants,
       food: b.food,
       morale: b.morale,
+      potions: b.potions,
     });
   }
 
@@ -292,7 +296,7 @@ export class Session {
     const b = this.battle;
     const alive = b.party.filter((a) => a.alive);
     const monument = useGame.getState().monument;
-    const back = startingParty()
+    const back = veteranParty()
       .filter((s) => !s.isPlayer && !alive.some((a) => a.id === s.id))
       .map((s) => {
         const fell = [...monument].reverse().find((f) => f.name === s.name);
@@ -391,22 +395,13 @@ export class Session {
   private nextBattle(): void {
     const b = this.battle;
     this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
-    let party: Adventurer[];
-    const potions = START_POTIONS;
-    // The purse goes with the party; a game over loses everything.
-    const gold = b.outcome === 'gameOver' ? 0 : b.gold;
-    if (b.outcome === 'gameOver') {
-      party = startingParty();
-    } else {
-      // The survivors come back as they are: in town they choose the inn (gold) or sleeping out (data 'lodging').
-      party = b.party.filter((a) => a.alive);
-    }
-    // The map goes with the party too (a journey under way does not).
-    const places = b.outcome === 'gameOver' ? [] : b.places;
-    // Every outing starts in town (the inn, the market) and then heads for the fields.
-    // Those waiting at the rest spot go on waiting (a game over sends them off).
-    const aspirants = b.outcome === 'gameOver' ? [] : b.aspirants;
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock, aspirants, gone: b.outcome === 'gameOver' ? [] : b.gone, ...(b.outcome === 'gameOver' ? {} : { food: b.food, morale: b.morale }) });
+    const over = b.outcome === 'gameOver';
+    // A game over is a new character: everything starts again (floor, purse, bag, map, who waits); only the
+    // monument remembers. Otherwise the survivors come back as they are, with what they carry: in town they choose
+    // the inn (gold) or sleeping out (data 'lodging'), and the smith and the shops take their gold.
+    this.battle = over
+      ? createBattle({ seed: this.seed, floor: START_FLOOR, party: startingParty(), mode: useGame.getState().mode, potions: START_POTIONS, gold: 0, setting: 'ciudad', rested: false, clock: b.clock })
+      : createBattle({ seed: this.seed, floor: b.floor, party: b.party.filter((a) => a.alive), mode: useGame.getState().mode, potions: b.potions, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale });
     this.publish(null);
     this.save();
   }
@@ -473,6 +468,8 @@ function survivalLine(b: Battle): SurvivalLine {
   return {
     food: Math.floor(b.food * 10) / 10,
     foodMax: MAX_FOOD,
+    bag: bagUsed(b),
+    bagMax: BAG_SLOTS,
     morale: Math.round(b.morale),
     stress: Math.round(s?.stress ?? 0),
     stressWho: s?.name ?? '',

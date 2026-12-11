@@ -7,6 +7,23 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Vuelta a la ciudad cuando el grupo está agotado, con los nervios al límite, con armas rotas o sin comida (en
+  farmeo solo; en modo activo como decisión). El camino lleva tiempo y comida.
+- Bolsa de 20 huecos sin peso: lo que no cabe no se recoge ni se compra.
+- Buenos momentos que suben la moral: aurora, canciones junto a la hoguera, amanecer, manantial, arcoíris, fruta,
+  banquete en la taberna.
+
+### Cambiado
+
+- Empiezas solo: el grupo se forma con los aspirantes; con el grupo lleno se puede cambiar al de menos nivel.
+- Todo se paga en la ciudad: herrería, pociones (se guardan entre salidas), taberna y posada por persona; al raso
+  ya no roban.
+- Subir de nivel cuesta más (+27 % por nivel) y los monstruos muy flojos dan poca experiencia.
+- Al morir tu personaje se reinicia todo (piso 1, sin oro, solo); solo queda el Monumento.
+- Textos neutros: «se bloquea y no ataca» en vez de «se queda paralizado».
+
 ## [1.15.0] - 2026-12-11
 
 ### Cambiado

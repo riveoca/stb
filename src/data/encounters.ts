@@ -1,6 +1,7 @@
 import { next, pick } from '@/sim/rng';
 import type { Check, Kit } from '@/sim/encounters';
 import { zoneGold } from '@/sim/encounters';
+import { BAG_SLOTS, bagUsed } from '@/sim/survival';
 import type { Adventurer, Battle, PlaceKind, Setting, Vars } from '@/sim/types';
 import type { Biome } from './biomes';
 import { looks, moodOf, MOODS, rollMood, talkMod, type Mood } from './moods';
@@ -842,7 +843,8 @@ export const ENCOUNTERS: EncounterDef[] = [
         key: 'buy',
         label: (v) => `Poción (${s(v, 'potion')} oro)`,
         hint: 'Comprar una poción (podéis seguir comprando).',
-        when: afford('potion'),
+        // only with gold to pay and room in the bag
+        when: (b, v) => afford('potion')(b, v) && bagUsed(b) < BAG_SLOTS,
         ok: (k) => {
           k.takeGold(n(k.v, 'potion'));
           k.potions(1);
@@ -1575,28 +1577,28 @@ export const ENCOUNTERS: EncounterDef[] = [
     key: 'lodging',
     weight: 0,
     where: ['ciudad'],
-    vars: (b) => ({ price: price(b, 3) }),
+    vars: (b) => ({ price: price(b, 3) * Math.max(1, b.party.filter((a) => a.alive).length) }),
     title: () => 'Llegáis a la ciudad. ¿Dónde dormís?',
     options: [
       {
         key: 'inn',
         label: (v) => `Posada (${s(v, 'price')} oro)`,
-        hint: 'Cama y cena caliente: todo el grupo a tope de vida.',
+        hint: 'Cama y cena caliente: todo el grupo a tope de vida, descansado y más sereno.',
         when: afford('price'),
         ok: (k) => {
           k.takeGold(n(k.v, 'price'));
           k.heal(1);
+          k.rest(1, 40);
         },
       },
       {
         key: 'outside',
         label: 'Dormir al raso',
-        hint: 'Gratis, junto a la muralla: recuperáis la mitad de la vida… y alguien podría registraros la bolsa.',
+        hint: 'Gratis, junto a la muralla: recuperáis la mitad de la vida y algo del cansancio; las noches pueden ser frías.',
         ok: (k) => {
           k.heal(0.5);
-          const r = k.roll();
-          if (r < 0.2 && k.gold >= 2) k.say('Al despertar os falta oro.').takeGold(k.gold * 0.15);
-          else if (r < 0.3) k.say('Una noche helada: apenas pegáis ojo.').hurt(0.1, 'all', 'El frío');
+          k.rest(0.4, 10);
+          if (k.roll() < 0.15) k.say('Una noche helada: apenas pegáis ojo.').hurt(0.1, 'all', 'El frío');
         },
       },
     ],

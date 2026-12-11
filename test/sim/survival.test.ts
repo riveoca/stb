@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { createBattle, die, run } from '@/sim/battle';
-import { startingParty } from '@/sim/party';
-import { atkMult, buyFood, dodgeMult, falters, foodPrice, levels, MAX_FOOD, MEAL_MS, START_MORALE, swingMult, tickSurvival } from '@/sim/survival';
+import { createBattle, die, run, step } from '@/sim/battle';
+import { choose } from '@/sim/decisions';
+import { veteranParty } from '@/sim/party';
+import { atkMult, BAG_SLOTS, HOME_TRIP_MS, bagUsed, buyFood, dodgeMult, falters, foodPrice, levels, MAX_FOOD, MEAL_MS, POTION_STOCK, START_MORALE, swingMult, tickSurvival } from '@/sim/survival';
 import type { Battle, SimEvent } from '@/sim/types';
 
 // Survival in the background (src/sim/survival.ts, docs/DISENO.md §4d).
 
-const field = (seed = 1): Battle => createBattle({ seed, floor: 2, party: startingParty() });
+const field = (seed = 1): Battle => createBattle({ seed, floor: 2, party: veteranParty() });
 
 describe('food', () => {
   it('a new run starts with full rations; the party eats in the field', () => {
@@ -31,11 +32,11 @@ describe('food', () => {
   });
 
   it('in town the party buys what it can afford', () => {
-    const b = createBattle({ seed: 1, floor: 2, party: startingParty(), setting: 'ciudad', gold: 100, food: 2 });
+    const b = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', gold: 100, food: 2 });
     tickSurvival(b, [], 100);
     expect(b.food).toBe(MAX_FOOD);
     expect(b.gold).toBe(100 - (MAX_FOOD - 2) * foodPrice(2));
-    const poor = createBattle({ seed: 1, floor: 2, party: startingParty(), setting: 'ciudad', gold: foodPrice(2) * 3, food: 0 });
+    const poor = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', gold: foodPrice(2) * 3, food: 0 });
     expect(buyFood(poor)).toBe(3);
     expect(poor.gold).toBe(0);
   });
@@ -72,7 +73,7 @@ describe('sanity, fatigue and morale', () => {
   });
 
   it('the town rests the party: stress and fatigue go down, morale back toward the start', () => {
-    const b = createBattle({ seed: 1, floor: 2, party: startingParty(), setting: 'ciudad', morale: 20 });
+    const b = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', morale: 20 });
     b.party.forEach((a) => ((a.stress = 80), (a.fatigue = 80)));
     for (let t = 0; t < 30_000; t += 100) tickSurvival(b, [], 100);
     expect(b.party[0]!.stress).toBeLessThan(80);
@@ -84,5 +85,72 @@ describe('sanity, fatigue and morale', () => {
     const b = field();
     b.morale = 90;
     expect(atkMult(b, b.party[0]!)).toBeGreaterThan(1);
+  });
+});
+
+describe('going home, and what town costs', () => {
+  it('a spent party heads home on its own, eats on the road, and the outing ends at the gates', () => {
+    const b = createBattle({ seed: 3, floor: 2, party: veteranParty(), mode: 'farm' });
+    for (const a of b.party) a.fatigue = 90;
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 2000 && b.outcome === 'fighting'; i++) events.push(...step(b));
+    expect(events.some((e) => e.type === 'survival' && e.what === 'home')).toBe(true);
+    expect(b.outcome).toBe('retreated');
+    // the road home took its time (with nothing to fight)
+    const left = events.findIndex((e) => e.type === 'survival' && e.what === 'home');
+    expect(events.slice(left).some((e) => e.type === 'wave')).toBe(false);
+    expect(b.t).toBeGreaterThanOrEqual(HOME_TRIP_MS);
+  });
+
+  it('in active mode it is a question, and staying puts it off', () => {
+    const b = createBattle({ seed: 3, floor: 2, party: veteranParty(), mode: 'active' });
+    for (const a of b.party) a.stress = 95;
+    for (let i = 0; i < 400 && b.decision === null; i++) step(b);
+    expect(b.decision?.kind).toBe('home');
+    choose(b, 'stay');
+    expect(b.homeAskIn).toBeGreaterThan(0);
+    expect(b.homeward).toBe(0);
+  });
+
+  it('in town the smith and the shops take gold; the bag has room for so much', () => {
+    const b = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', rested: false, gold: 5000, potions: 0, food: 0 });
+    for (const a of b.party) a.gear.durability = 0;
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 50; i++) {
+      events.push(...step(b));
+      if (b.decision !== null) choose(b, b.decision.auto);
+    }
+    expect(b.party.every((a) => a.gear.durability === a.gear.maxDurability)).toBe(true);
+    expect(b.potions).toBe(POTION_STOCK);
+    expect(b.gold).toBeLessThan(5000);
+    expect(bagUsed(b)).toBeLessThanOrEqual(BAG_SLOTS);
+    expect(events.some((e) => e.type === 'survival' && e.what === 'errand')).toBe(true);
+  });
+
+  it('a full bag finds no room for what lies about', () => {
+    const b = field();
+    b.potions = BAG_SLOTS - 3;
+    b.food = 3;
+    for (let i = 0; i < 6000; i++) step(b);
+    expect(bagUsed(b)).toBeLessThanOrEqual(BAG_SLOTS);
+  });
+
+  it('good moments lift spirits now and then', () => {
+    let lifted = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const b = createBattle({ seed, floor: 1, party: veteranParty(), clock: 250_000 });
+      for (let i = 0; i < 6000 && b.outcome === 'fighting'; i++) for (const e of step(b)) if (e.type === 'survival' && e.what === 'cheer') lifted++;
+    }
+    expect(lifted).toBeGreaterThan(0);
+  });
+
+  it('little to learn from foes far beneath you', () => {
+    const low = createBattle({ seed: 2, floor: 1, party: veteranParty() });
+    const high = createBattle({ seed: 2, floor: 1, party: veteranParty().map((a) => ({ ...a, level: 40 })) });
+    run(low, 60_000);
+    run(high, 60_000);
+    const xpLow = low.party.reduce((s, a) => s + a.xp + a.level * 1000, 0) - 5000;
+    const xpHigh = high.party.reduce((s, a) => s + a.xp, 0);
+    expect(xpHigh).toBeLessThan(xpLow * 0.5);
   });
 });

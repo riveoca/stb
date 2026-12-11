@@ -135,7 +135,7 @@ function Survival({ game, tight }: { game: Snapshot; tight: boolean }): React.JS
   const l = s.levels;
   const titles = {
     food: `Comida: ${s.food} raciones de ${s.foodMax}. El grupo come fuera de la ciudad y compra en ella. Sin comida: hambre (pegan menos, baja la moral, sube la tensión).`,
-    mind: `Cordura: la mayor tensión es ${s.stress}%${s.stressWho !== '' ? ` (${s.stressWho})` : ''}. Sube con muertes, élites, noches y hambre; baja en la ciudad. Alta: pegan menos y pueden quedarse paralizados.`,
+    mind: `Cordura: la mayor tensión es ${s.stress}%${s.stressWho !== '' ? ` (${s.stressWho})` : ''}. Sube con muertes, élites, noches y hambre; baja en la ciudad. Alta: pegan menos y pueden bloquearse y perder un golpe.`,
     rest: `Fatiga: la mayor es ${s.fatigue}%${s.fatigueWho !== '' ? ` (${s.fatigueWho})` : ''}. Sube con cada oleada; se descansa en la ciudad. Alta: más lentos y esquivan menos.`,
     morale: `Moral del grupo: ${s.morale}%. Sube con victorias, élites y niveles; baja con muertes, retiradas y hambre. Alta: pegan más y vienen más aspirantes, que esperan más; baja: lo contrario.`,
   };
@@ -235,7 +235,7 @@ export function Details({ game }: { game: Snapshot }): React.JSX.Element {
   const s = game.survival;
   const l = s.levels;
   const sanity = 100 - s.stress;
-  const row = { display: 'flex', alignItems: 'center', gap: 8, height: 18, whiteSpace: 'nowrap' } as const;
+  const row = { display: 'flex', alignItems: 'center', gap: 6, height: 18, whiteSpace: 'nowrap' } as const;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div style={row}>
@@ -247,8 +247,9 @@ export function Details({ game }: { game: Snapshot }): React.JSX.Element {
       </div>
       <div style={row}>
         <Labelled icon={iFood} label="Comida" value={`${Math.floor(s.food)}/${s.foodMax}`} color={LEVEL_TONE[l.food]} title="Raciones: el grupo come fuera de la ciudad y compra en ella. Sin comida pasan hambre." />
-        <Labelled icon={iMind} label="Cordura" value={`${sanity}%${s.stressWho !== '' && l.mind !== 'bien' ? ` (${s.stressWho})` : ''}`} color={LEVEL_TONE[l.mind]} title="La cordura del más tenso. Baja con muertes, élites, noches y hambre; se recupera en la ciudad. Baja: pegan menos y pueden quedarse paralizados." />
+        <Labelled icon={iMind} label="Cordura" value={`${sanity}%${s.stressWho !== '' && l.mind !== 'bien' ? ` (${s.stressWho})` : ''}`} color={LEVEL_TONE[l.mind]} title="La cordura del más tenso. Baja con muertes, élites, noches y hambre; se recupera en la ciudad. Baja: pegan menos y pueden bloquearse y perder un golpe." />
         <Labelled icon={iRest} label="Fatiga" value={`${s.fatigue}%`} color={LEVEL_TONE[l.rest]} title="La fatiga del más cansado. Sube con cada oleada; se descansa en la ciudad. Alta: más lentos y esquivan menos." />
+ <Labelled icon={iPotion} label="Bolsa" value={`${s.bag}/${s.bagMax}`} color={s.bag >= s.bagMax ? INK.gold : INK.k9} title={`Bolsa: ${s.bag} de ${s.bagMax} huecos (cada ración o poción ocupa uno). Pociones: ${game.potions}.`} />
         <Labelled icon={iMorale} label="Moral" value={`${s.morale}%`} color={LEVEL_TONE[l.morale]} title="Moral del grupo. Alta: pegan más y vienen más aspirantes." />
       </div>
     </div>

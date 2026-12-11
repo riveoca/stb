@@ -1,5 +1,6 @@
 import { survival } from './estimate';
-import { attemptRetreat, foeName, lifeShare, retreatOdds } from './battle';
+import { attemptRetreat, foeName, lifeShare, retreatOdds, startHome } from './battle';
+import { HOME_ASK_MS } from './survival';
 import { applyAspirant } from './aspirants';
 import { applyEncounter, checkOdds, timeoutEncounter } from './encounters';
 import { chance } from './rng';
@@ -58,6 +59,10 @@ export function choose(b: Battle, key: string, auto = false): SimEvent[] {
   if (d.kind === 'lowLife') applyLowLife(b, d, key, events);
   else if (d.kind === 'bigWave') applyBigWave(b, key, events);
   else if (d.kind === 'aspirant') applyAspirant(b, d, key, events);
+  else if (d.kind === 'home') {
+    if (key === 'home') startHome(b, d.title.replace(/:.*$/, ''), events);
+    else b.homeAskIn = HOME_ASK_MS;
+  }
   else applyEncounter(b, d, key, events);
   return events;
 }
@@ -80,6 +85,23 @@ export function wait(b: Battle, ms: number): SimEvent[] {
 export function setMode(b: Battle, mode: Mode): SimEvent[] {
   b.mode = mode;
   return mode === 'farm' && b.decision !== null ? choose(b, b.decision.auto, true) : [];
+}
+
+// ── Time to go back ────────────────────────────────────────────────────────────────────────────────────────
+
+/** Spent, breaking, broken gear or no food: back to town (a road of HOME_TRIP_MS, with its meals) or press on. */
+export function homeDecision(why: string): Omit<Decision, 'id'> {
+  return {
+    kind: 'home',
+    title: `${why}: ¿volvéis a la ciudad?`,
+    options: [
+      { key: 'home', label: 'Volver a la ciudad', hint: 'El camino de vuelta lleva un rato y se come por el camino; allí se descansa, se repara y se compra (con oro).' },
+      { key: 'stay', label: 'Seguir', hint: 'Seguís luchando como estáis; se os volverá a preguntar dentro de un rato.' },
+    ],
+    auto: 'home',
+    timeLeft: LOW_CLOCK_MS,
+    timeTotal: LOW_CLOCK_MS,
+  };
 }
 
 // ── Someone is low ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createBattle, run, step } from '@/sim/battle';
 import { choose, setMode, wait } from '@/sim/decisions';
-import { startingParty } from '@/sim/party';
+import { veteranParty } from '@/sim/party';
 import type { Battle, DecisionKind } from '@/sim/types';
 
 // Active-mode choices (src/sim/decisions.ts, docs/DISENO.md §2).
@@ -21,7 +21,7 @@ function advanceTo(b: Battle, kind: DecisionKind): boolean {
 /** The first active battle among `seeds` that asks `kind`. */
 function until(kind: DecisionKind, seeds: number[], floor = 4, potions = 3): Battle {
   for (const seed of seeds) {
-    const b = createBattle({ seed, floor, party: startingParty(), mode: 'active', potions });
+    const b = createBattle({ seed, floor, party: veteranParty(), mode: 'active', potions });
     if (advanceTo(b, kind)) return b;
   }
   throw new Error(`no ${kind} decision came up`);
@@ -30,7 +30,7 @@ function until(kind: DecisionKind, seeds: number[], floor = 4, potions = 3): Bat
 /** Every battle among `seeds` that asks `kind`. */
 function each(kind: DecisionKind, seeds: number[]): Battle[] {
   return seeds.flatMap((seed) => {
-    const b = createBattle({ seed, floor: 4, party: startingParty(), mode: 'active', potions: 3 });
+    const b = createBattle({ seed, floor: 4, party: veteranParty(), mode: 'active', potions: 3 });
     return advanceTo(b, kind) ? [b] : [];
   });
 }
@@ -56,7 +56,7 @@ describe('waiting on the player', () => {
 
   it('same answers, same battle', () => {
     const play = (): string => {
-      const b = createBattle({ seed: 9, floor: 4, party: startingParty(), mode: 'active', potions: 3 });
+      const b = createBattle({ seed: 9, floor: 4, party: veteranParty(), mode: 'active', potions: 3 });
       for (let i = 0; i < 6000 && b.outcome === 'fighting'; i++) {
         if (b.decision !== null) choose(b, b.decision.options[0]?.key ?? b.decision.auto);
         else step(b);
@@ -147,7 +147,7 @@ describe('a big or rare wave', () => {
 
 describe('farm mode', () => {
   it('never waits on the player', () => {
-    const b = createBattle({ seed: 3, floor: 6, party: startingParty(), mode: 'farm', potions: 3 });
+    const b = createBattle({ seed: 3, floor: 6, party: veteranParty(), mode: 'farm', potions: 3 });
     for (let i = 0; i < 6000 && b.outcome === 'fighting'; i++) {
       step(b);
       expect(b.decision).toBeNull();

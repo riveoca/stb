@@ -58,7 +58,7 @@ export function statsOf(a: Adventurer): Stats {
 
 /** XP needed to go from `level` to the next one. */
 export function xpToNext(level: number): number {
-  return Math.round(24 * Math.pow(1.22, level - 1));
+  return Math.round(24 * Math.pow(1.27, level - 1));
 }
 
 /** Damage a blow of `atk` does through `def` armour (before crit and variance). */

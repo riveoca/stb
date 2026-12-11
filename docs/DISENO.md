@@ -146,8 +146,9 @@ Cada piso es un **mundo** con zonas:
 
 ### 4a. Tu personaje
 
-Al empezar creas a **tu personaje** (nombre, aspecto y arma inicial). Va siempre en el grupo y es el único que no
-se puede despedir. **Si muere, la partida termina** (§4c).
+Al empezar creas a **tu personaje** (nombre, aspecto y arma inicial). **Empiezas solo**: el grupo se forma con los
+aspirantes que se unen en el descanso (§4b-bis). Va siempre en el grupo y es el único que no se puede despedir ni
+cambiar. **Si muere, la partida termina** (§4c).
 
 ### 4b. Compañeros
 
@@ -181,8 +182,15 @@ con su **historia**, su **petición** y su **paciencia**. Caben hasta ocho a la 
 - **Paciencia:** cada uno espera un tiempo que depende de la petición y de su **carácter** (las personalidades de
   los encuentros, `src/data/moods.ts`): el amable espera mucho, el violento y el orgulloso poco. Además reaccionan:
   el cobarde se va si muere alguien del grupo, el orgulloso si el grupo se retira. Si se agota, se marchan.
-- **Unirse:** al cumplirse la petición sale una decisión («¿se une?»). En modo farmeo se une solo si hay sitio. Si
-  el grupo está lleno (5), espera hasta que haya sitio o se le acabe la paciencia.
+- **Unirse cuesta oro:** al cumplirse la petición sale una decisión («¿se une?»): **contratarlo** paga su precio
+  (10 + 5 por nivel; si su petición era oro, ese es su precio). Sin oro para pagarlo, sigue esperando. En modo
+  farmeo se contrata solo si hay sitio.
+- **Intercambio:** con el grupo lleno (5), la decisión ofrece **cambiarlo por** el miembro de menos nivel (nunca tu
+  personaje), pagando igual. El que sale no se pierde: se queda esperando en la fogata y puede volver. En farmeo el
+  grupo no se deshace solo (pospone).
+- **Más adelante: el gremio.** Se desbloqueará un gremio donde los aspirantes formarán **equipos secundarios**.
+  Por eso caben tantos en el descanso. La probabilidad de que vengan y se unan está alta para las pruebas; en el
+  juego final bajará.
 - **Se ven** en la tira con una barra de paciencia encima, y en el menú ☰ → «Aspirantes» con su historia, su
   petición, cuánto llevan y cuánto les queda.
 - Siguen al grupo de batalla en batalla y se guardan con la partida; se pierden si muere tu personaje.
@@ -214,7 +222,8 @@ Mientras esperan, los aspirantes se ven un poco desaturados y solo en reposo: no
 - **Monumento** en la ciudad del piso 1: la lista de los caídos (nombre, piso, qué los mató).
 - Herramientas para no morir: retirarse, pociones, la posada, cambiar posiciones, rasgos como *Cobarde* (huye
   antes) o *Temerario* (no huye nunca).
-- **Al empezar de cero no se conserva nada**, salvo el **Monumento** de todas las partidas.
+- **Al empezar de cero no se conserva nada** (piso 1, sin oro, solo, sin mapa ni aspirantes), salvo el
+  **Monumento** de todas las partidas: es un personaje nuevo.
 - La muerte puede pasar en **los dos modos** (en el farmeo, según el riesgo de §4d).
 
 ### 4d. Riesgo
@@ -239,18 +248,37 @@ Cada combate tiene un **riesgo** que el juego calcula y muestra (seguro · bajo 
 ### 4e. Supervivencia de fondo
 
 Cuatro factores que dan profundidad sin pedir clics (`src/sim/survival.ts`). Ninguno mata por sí solo: hacen al
-grupo más débil o más firme y cambian quién quiere unirse. El grupo se ocupa de ellos solo (compra comida en la
-ciudad y descansa allí), en los dos modos.
+grupo más débil o más firme y cambian quién quiere unirse. El grupo se ocupa de ellos solo, en los dos modos.
+
+**Volver a la ciudad.** Cuando el grupo está agotado (fatiga 80), con los nervios al límite (tensión 85), con armas
+rotas o sin comida (estas dos, solo si hay oro para remediarlo), vuelve a la ciudad: en farmeo solo; en modo activo
+es una decisión (volver o seguir; si sigue, se vuelve a preguntar a los 3 minutos). **El camino cuesta**: la vuelta
+lleva 30 s y la ida al campo 15 s, sin peleas pero comiendo por el camino.
+
+**En la ciudad todo se paga con oro:** al llegar, la **herrería** repara lo que dé el oro y se compran **pociones**
+hasta tener 4 (ya no se regalan en cada salida: se guardan y se compran); se compran **raciones**; las comidas en la
+**taberna** se pagan (o salen de la bolsa si no hay oro); **dormir**: la posada (precio por persona) cura del todo,
+quita el cansancio y calma; dormir al raso es gratis, cura la mitad y descansa algo (ya no te roban).
+
+**La bolsa:** no hay peso, pero sí **20 huecos**: cada ración o poción ocupa uno. Lo que no cabe no se recoge ni se
+compra.
+
+**Buenos momentos** que suben la moral y calman: una **aurora** o **canciones junto a la hoguera** de noche, un
+manantial, un arcoíris o un árbol con fruta de día, el **amanecer** tras una noche fuera, y en la ciudad algún
+**banquete** en la taberna (cuesta oro).
 
 | Factor | Sube / se gana | Baja / se pierde | Efecto |
 |---|---|---|---|
-| **Comida** (raciones del grupo, máx. 12) | Se compra en la ciudad (precio según el piso); a veces queda algo entre los restos | Fuera de la ciudad, una ración por minuto por cada cinco | Sin comida, **hambre**: pegan un 15 % menos, baja la moral y sube la tensión |
-| **Cordura** (tensión 0–100, por persona) | Muertes (el cobarde el doble), élites, oleadas de noche, quedarse con poca vida, hambre; más con la moral baja | En la ciudad | Desde 60 pegan un 8 % menos; desde 85 pueden **quedarse paralizados** un golpe |
-| **Fatiga** (0–100, por persona) | Cada oleada | En la ciudad | Desde 40, más lentos (hasta ×1,3) y esquivan menos (hasta la mitad) |
+| **Comida** (raciones del grupo, máx. 12, en la bolsa) | Se compra en la ciudad (precio según el piso); a veces queda algo entre los restos | Fuera de la ciudad, una ración por minuto por cada cinco; en la ciudad se come en la taberna (oro) | Sin comida, **hambre**: pegan un 15 % menos, baja la moral y sube la tensión |
+| **Cordura** (tensión 0–100, por persona) | Muertes (el cobarde el doble), élites, oleadas de noche, quedarse con poca vida, hambre; más con la moral baja | En la ciudad | Desde 60 pegan un 8 % menos; desde 85 pueden **bloquearse** y perder un golpe |
+| **Fatiga** (0–100, por persona) | Cada oleada (poco a poco: unas salidas de un cuarto de hora) | En la ciudad (del todo en la posada) | Desde 40, más lentos (hasta ×1,3) y esquivan menos (hasta la mitad) |
 | **Moral** (0–100, del grupo) | Oleadas ganadas, élites, subidas de nivel | Muertes, retiradas, hambre; en la ciudad vuelve a 60 | Alta: +5 % de daño, vienen más aspirantes y esperan más; baja: lo contrario y la tensión sube más |
 
-En la barra mínima van como iconos pequeños junto a la vida (comida con su número, los otros como un punto de
-color: verde, ámbar o rojo); el detalle, al pasar el ratón. Se guardan con la partida.
+En la barra minimizada van la comida (icono y número) y una carita con el estado del grupo; con «+ datos», todo con
+su nombre (cordura, fatiga, moral, bolsa…). Se guardan con la partida.
+
+**Experiencia:** cada nivel cuesta un 27 % más que el anterior, y los monstruos muy por debajo del grupo (más de 5
+niveles) dan cada vez menos (hasta un 10 %).
 
 ## 5. Combate
 

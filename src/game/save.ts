@@ -22,6 +22,8 @@ export interface SaveData {
   /** Survival (missing in older saves: full rations, starting morale). */
   food?: number;
   morale?: number;
+  /** Potions in the bag (older saves: the starting few). */
+  potions?: number;
   savedAt: number;
 }
 

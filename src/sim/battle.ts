@@ -4,9 +4,12 @@ import {
   atkMult,
   dodgeMult,
   falters,
+  HOME_TRIP_MS,
+  homeReason,
   MAX_FOOD,
   MEAL_MS,
   START_MORALE,
+  survivalDawn,
   survivalDeath,
   survivalFoeDown,
   survivalLevelUp,
@@ -16,12 +19,15 @@ import {
   survivalWaveCleared,
   swingMult,
   tickSurvival,
+  TIRED,
+  townErrands,
+  UNEASY,
 } from './survival';
 import { ALL_FOES, BIOME_FOES, biomesOf, type Biome } from '@/data/biomes';
 import { FOE_BASE, FOE_GROWTH, MAX_WAVE, floorLevel } from '@/data/foes';
 import { WEAPONS } from '@/data/weapons';
 import { chance, int, makeRng, next, pick, range, type Rng } from './rng';
-import { lowLifeDecision, bigWaveDecision, offer } from './decisions';
+import { lowLifeDecision, bigWaveDecision, homeDecision, offer } from './decisions';
 import { aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, tickAspirants } from './aspirants';
 import { maybeEncounter, startEncounter } from './encounters';
 import { assessRisk, RETREAT_AT, retreatChance } from './risk';
@@ -35,6 +41,11 @@ import type { Adventurer, Aspirant, Battle, Foe, Mod, Mode, Place, RetreatPolicy
 export const TICK = 100;
 /** Breather between waves, and the life the party gets back during it (share of max life per second). */
 const WAVE_GAP_MS = 2500;
+/** The road from town to the fields: no fights, but it takes time (and meals) both ways (sim/survival HOME_TRIP_MS). */
+const ROAD_MS = 15_000;
+/** Experience from foes far below the party: a little less for each level past GAP_FREE (never under XP_FLOOR). */
+const GAP_FREE = 5;
+const XP_FLOOR = 0.1;
 const BREATHER_REGEN = 0.015;
 /** How long the party stays in town before setting out (TESTING PACE: short), and how often something may come
  *  up there (one roll per beat; sim/encounters picks only town encounters). */
@@ -134,6 +145,8 @@ export function createBattle(setup: BattleSetup): Battle {
     gone: [...(setup.gone ?? [])],
     food: setup.food ?? MAX_FOOD,
     mealIn: MEAL_MS,
+    homeward: 0,
+    homeAskIn: 0,
     morale: setup.morale ?? START_MORALE,
     aspirantIn: 0,
     // Mixed with the hour and who already waits, so a loaded game doesn't roll the same newcomers again.
@@ -148,7 +161,10 @@ export function step(b: Battle): SimEvent[] {
   b.t += TICK;
   const wasNight = isNight(b);
   b.clock = (b.clock + TICK) % DAY_MS;
-  if (isNight(b) !== wasNight) events.push({ type: 'time', night: isNight(b) });
+  if (isNight(b) !== wasNight) {
+    events.push({ type: 'time', night: isNight(b) });
+    if (!isNight(b)) survivalDawn(b, events);
+  }
   // The rest spot: patience runs, someone new may come, a met request becomes a question (and waits for it).
   tickAspirants(b, events);
   if (b.decision !== null) return events;
@@ -159,8 +175,25 @@ export function step(b: Battle): SimEvent[] {
     return events;
   }
 
+  // On the road back: nothing attacks; at the gates the outing ends
+  if (b.homeward > 0) {
+    b.homeward -= TICK;
+    if (b.homeward <= 0) {
+      b.homeward = 0;
+      b.outcome = 'retreated';
+      events.push({ type: 'survival', what: 'home', text: 'El grupo llega a la ciudad.' });
+    }
+    return events;
+  }
+
   if (b.foes.length === 0) {
     breathe(b);
+    b.homeAskIn = Math.max(0, b.homeAskIn - TICK);
+    const why = b.homeAskIn === 0 ? homeReason(b) : null;
+    if (why !== null) {
+      offer(b, homeDecision(why), events);
+      if (b.decision !== null || b.homeward > 0) return events;
+    }
     b.waveDelay -= TICK;
     if (b.waveDelay <= 0) spawnWave(b, events);
     return events;
@@ -171,7 +204,7 @@ export function step(b: Battle): SimEvent[] {
     a.guardMs = Math.max(0, a.guardMs - TICK);
     a.swing -= TICK;
     if (a.swing <= 0) {
-      if (falters(b, a)) events.push({ type: 'survival', what: 'falter', who: a.id, text: `${a.name} se queda paralizado.` });
+      if (falters(b, a)) events.push({ type: 'survival', what: 'falter', who: a.id, text: `${a.name} se bloquea y no ataca.` });
       else act(b, a, events);
       a.swing += statsOf(a).swingMs * swingMult(a);
     }
@@ -207,7 +240,9 @@ function inTown(b: Battle, events: SimEvent[]): void {
   // Resting is a choice: the inn (gold) or out in the open (free, half). Nobody heals just by standing around.
   if (!b.rested) {
     b.rested = true;
-    if (b.party.some((a) => a.alive && a.hp < statsOf(a).maxHp)) return startEncounter(b, 'lodging', events);
+    townErrands(b, events);
+    const worn = (a: Adventurer): boolean => a.hp < statsOf(a).maxHp || (a.fatigue ?? 0) >= TIRED || (a.stress ?? 0) >= UNEASY;
+    if (b.party.some((a) => a.alive && worn(a))) return startEncounter(b, 'lodging', events);
   }
   b.townLeft -= TICK;
   if (b.townLeft <= 0 || b.queue.length > 0) return leaveTown(b, events);
@@ -219,7 +254,7 @@ export function leaveTown(b: Battle, events: SimEvent[]): void {
   if (b.setting !== 'ciudad') return;
   b.setting = 'campo';
   b.townLeft = 0;
-  b.waveDelay = WAVE_GAP_MS;
+  b.waveDelay = WAVE_GAP_MS + ROAD_MS;
   b.sinceEncounter = 0;
   events.push({ type: 'setting', setting: 'campo' });
 }
@@ -342,7 +377,9 @@ function foeDown(b: Battle, foe: Foe, events: SimEvent[], goldMult = 1): void {
   survivalFoeDown(b, foe, events);
   const alive = b.party.filter((a) => a.alive);
   const share = foe.xp / Math.max(1, alive.length);
-  for (const a of alive) if (gainXp(a, share, events)) survivalLevelUp(b);
+  // little to learn from foes far beneath you
+  const gap = (a: Adventurer): number => Math.max(XP_FLOOR, Math.pow(0.8, Math.max(0, a.level - foe.level - GAP_FREE)));
+  for (const a of alive) if (gainXp(a, share * gap(a), events)) survivalLevelUp(b);
 }
 
 /** True when `a` went up a level. */
@@ -446,6 +483,12 @@ function checkLowLife(b: Battle, events: SimEvent[]): void {
     .filter((a) => (b.mode === 'farm' ? !a.traits.includes('reckless') : !b.holding.includes(a.id)))
     .sort((x, y) => lifeShare(x) - lifeShare(y))[0];
   if (low !== undefined) offer(b, lowLifeDecision(b, low), events);
+}
+
+/** The party sets out for town of its own accord (`why`): the road takes HOME_TRIP_MS, with meals on the way. */
+export function startHome(b: Battle, why: string, events: SimEvent[]): void {
+  b.homeward = HOME_TRIP_MS;
+  events.push({ type: 'survival', what: 'home', text: `${why}; toca volver a la ciudad.` });
 }
 
 /** The party tries to get away to the town; `bonus` adds to the odds (e.g. before the foes have closed in). */

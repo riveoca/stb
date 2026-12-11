@@ -31,6 +31,14 @@ const TICK = 100;
 const alive = (b: Battle): Adventurer[] => b.party.filter((a) => a.alive);
 const room = (b: Battle): boolean => alive(b).length < MAX_PARTY;
 
+/** What it costs to take someone on (gold requests are their own price). */
+export const hireFee = (x: Aspirant): number => (x.request.kind === 'gold' ? x.request.need : 10 + 5 * x.level);
+/** Who would make way for them when the party is full: the lowest level that isn't the player. */
+const weakest = (b: Battle): Adventurer | undefined =>
+  alive(b)
+    .filter((a) => !a.isPlayer)
+    .sort((p, q) => p.level - q.level)[0];
+
 /** Whether what they asked for is done (or, for gold and conditions, true right now). */
 export function requestMet(b: Battle, x: Aspirant): boolean {
   const r = x.request;
@@ -171,22 +179,32 @@ export function tickAspirants(b: Battle, events: SimEvent[]): void {
     x.askIn = Math.max(0, x.askIn - TICK);
     if (x.patience <= 0) leave(b, x, `${x.name} se cansa de esperar y se marcha.`, events);
   }
-  if (b.decision !== null || !room(b)) return;
-  const ready = b.aspirants.find((x) => x.askIn === 0 && requestMet(b, x));
-  if (ready !== undefined) offer(b, aspirantDecision(ready), events);
+  if (b.decision !== null) return;
+  // a full party can still trade someone for them
+  if (!room(b) && weakest(b) === undefined) return;
+  const ready = b.aspirants.find((x) => x.askIn === 0 && requestMet(b, x) && b.gold >= hireFee(x));
+  if (ready !== undefined) offer(b, aspirantDecision(b, ready), events);
 }
 
-export function aspirantDecision(x: Aspirant): Omit<Decision, 'id'> {
-  const pay = x.request.kind === 'gold';
+/** Someone whose request is met asks to join: hire them (paying their fee), or — with the party full — trade the
+ *  weakest member for them (who then waits at the rest spot), or put it off, or send them away. */
+export function aspirantDecision(b: Battle, x: Aspirant): Omit<Decision, 'id'> {
+  const fee = hireFee(x);
+  const out = room(b) ? undefined : weakest(b);
+  const take =
+    out === undefined
+      ? { key: 'join', label: `Contratar (${fee} oro)`, hint: `${x.story} Nivel ${x.level}.` }
+      : { key: `swap:${out.id}`, label: `Cambiar por ${out.name} (${fee} oro)`, hint: `${x.story} Nivel ${x.level}, frente a ${out.name}, nivel ${out.level}, que se queda esperando en la fogata.` };
   return {
     kind: 'aspirant',
     title: `${x.name} quiere unirse`,
     options: [
-      { key: 'join', label: pay ? `Pagar ${x.request.need} y unirse` : 'Unirse', hint: `${x.story} Nivel ${x.level}.` },
+      take,
       { key: 'later', label: 'Más tarde', hint: 'Sigue esperando en la fogata (su paciencia corre).' },
       { key: 'refuse', label: 'Rechazar', hint: 'Se marcha.' },
     ],
-    auto: 'join',
+    // on its own the party takes whoever fits, but doesn't break itself up
+    auto: out === undefined ? 'join' : 'later',
     timeLeft: CLOCK_MS,
     timeTotal: CLOCK_MS,
     who: x.id,
@@ -197,16 +215,48 @@ export function applyAspirant(b: Battle, d: Decision, key: string, events: SimEv
   const x = b.aspirants.find((y) => y.id === d.who);
   if (x === undefined) return;
   if (key === 'refuse') return leave(b, x, `${x.name} se encoge de hombros y se marcha.`, events);
-  if (key === 'later' || !room(b) || !requestMet(b, x)) {
+  const swapOut = key.startsWith('swap:') ? alive(b).find((a) => a.id === key.slice(5) && !a.isPlayer) : undefined;
+  const fee = hireFee(x);
+  if (key === 'later' || (!room(b) && swapOut === undefined) || !requestMet(b, x) || b.gold < fee) {
     x.askIn = ASK_AGAIN_MS;
     return;
   }
-  if (x.request.kind === 'gold') b.gold -= x.request.need;
+  b.gold -= fee;
+  if (swapOut !== undefined) standDown(b, swapOut, events);
   const a = makeAdventurer({ id: x.id, name: x.name, weapon: x.weapon, level: x.level, traits: x.traits, look: x.look, skill: x.skill, unique: x.unique, ...(x.make !== undefined ? { make: x.make } : {}) });
   b.party.push(a);
   b.aspirants = b.aspirants.filter((y) => y.id !== x.id);
   events.push({ type: 'joined', who: a.id });
   events.push({ type: 'aspirant', who: x.id, what: 'joined', text: `${x.name} se une al grupo.` });
+}
+
+/** A member leaves the party to make room: they wait at the rest spot, ready to come back (if there is space there). */
+function standDown(b: Battle, a: Adventurer, events: SimEvent[]): void {
+  b.party = b.party.filter((y) => y.id !== a.id);
+  events.push({ type: 'left', who: a.id });
+  if (b.aspirants.length >= MAX_ASPIRANTS) {
+    events.push({ type: 'aspirant', who: a.id, what: 'left', text: `${a.name} deja el grupo y sigue su camino.` });
+    return;
+  }
+  const patience = 15 * 60_000;
+  b.aspirants.push({
+    id: a.id,
+    name: a.name,
+    weapon: a.weapon,
+    level: a.level,
+    traits: [...a.traits],
+    mood: 'amable',
+    story: 'Ya luchó con vosotros.',
+    ...(a.gear.blade !== undefined && a.gear.hilt !== undefined ? { make: { blade: a.gear.blade, hilt: a.gear.hilt, ...(a.gear.charm !== undefined ? { charm: a.gear.charm } : {}) } } : {}),
+    ...(a.look !== undefined ? { look: a.look } : {}),
+    ...(a.skill !== undefined ? { skill: a.skill } : {}),
+    ...(a.unique !== undefined ? { unique: a.unique } : {}),
+    request: { kind: 'kills', text: 'Si me necesitáis, aquí estoy.', need: 0, done: 0 },
+    patience,
+    patienceTotal: patience,
+    askIn: ASK_AGAIN_MS,
+  });
+  events.push({ type: 'aspirant', who: a.id, what: 'came', text: `${a.name} deja su sitio y espera en la fogata.` });
 }
 
 /** A monster falls: kills, favours and rare-foe requests count it. */

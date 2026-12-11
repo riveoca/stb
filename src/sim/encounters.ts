@@ -6,6 +6,7 @@ import { addMod, die, isNight, spawnWave } from './battle';
 import { choose, offer } from './decisions';
 import { chance, next, range } from './rng';
 import { gearFactor, statsOf, xpToNext } from './stats';
+import { BAG_SLOTS, bagUsed } from './survival';
 import type { Adventurer, Battle, Decision, DecisionOption, Mod, Place, PlaceKind, SimEvent, Vars } from './types';
 
 // Encounters (docs/DISENO.md §2, active mode): things that happen on the way between waves — a fork in the road,
@@ -271,7 +272,16 @@ export class Kit {
     return taken;
   }
 
+  /** Potions in (only what fits in the bag) or out. */
   potions(n: number): void {
+    if (n > 0) {
+      const fits = Math.min(n, Math.max(0, BAG_SLOTS - bagUsed(this.b)));
+      if (fits === 0) {
+        this.say('No cabe nada más en la bolsa.');
+        return;
+      }
+      n = fits;
+    }
     this.b.potions = Math.max(0, this.b.potions + n);
     this.say(n > 0 ? `+${n} poción${n > 1 ? 'es' : ''}.` : `−${-n} poción.`);
   }
@@ -283,6 +293,14 @@ export class Kit {
       a.hp = Math.min(max, a.hp + max * share);
     }
     this.say(who === 'all' ? 'El grupo recupera vida.' : `${who.name} recupera vida.`);
+  }
+
+  /** A night's sleep: `share` of the fatigue goes, and `calm` points of stress. */
+  rest(share: number, calm: number): void {
+    for (const a of this.alive) {
+      a.fatigue = Math.max(0, (a.fatigue ?? 0) * (1 - share));
+      a.stress = Math.max(0, (a.stress ?? 0) - calm);
+    }
   }
 
   /** Hurt `share` of max life. Not lethal unless `lethal`: then a death is permanent like any other. */

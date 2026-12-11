@@ -3,7 +3,7 @@ import { ENCOUNTERS } from '@/data/encounters';
 import { createBattle, run, step } from '@/sim/battle';
 import { choose, wait } from '@/sim/decisions';
 import { CHECK_MAX, CHECK_MIN, placesHere, startEncounter, travelTo } from '@/sim/encounters';
-import { makeAdventurer, startingParty } from '@/sim/party';
+import { makeAdventurer, veteranParty } from '@/sim/party';
 import { makeRng, next } from '@/sim/rng';
 import { statsOf } from '@/sim/stats';
 import type { Battle, SimEvent } from '@/sim/types';
@@ -13,7 +13,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 // Encounters (src/data/encounters.ts through src/sim/encounters.ts).
 
-const active = (seed: number, floor = 2): Battle => createBattle({ seed, floor, party: startingParty(), mode: 'active', potions: 3, gold: 200 });
+const active = (seed: number, floor = 2): Battle => createBattle({ seed, floor, party: veteranParty(), mode: 'active', potions: 3, gold: 200 });
 
 /** Answer whatever is open with its prudent option until nothing is. */
 function settle(b: Battle): void {
@@ -61,11 +61,11 @@ describe('every encounter', () => {
 
 describe('odds', () => {
   it('a gamble is never certain and never hopeless, and the stronger party has better odds', () => {
-    const weak = createBattle({ seed: 1, floor: 15, party: startingParty(), mode: 'active' });
+    const weak = createBattle({ seed: 1, floor: 15, party: veteranParty(), mode: 'active' });
     const strong = createBattle({
       seed: 1,
       floor: 1,
-      party: startingParty().map((a) => makeAdventurer({ id: a.id, name: a.name, weapon: a.weapon, isPlayer: a.isPlayer, level: 40 })),
+      party: veteranParty().map((a) => makeAdventurer({ id: a.id, name: a.name, weapon: a.weapon, isPlayer: a.isPlayer, level: 40 })),
       mode: 'active',
       gold: 9999,
     });
@@ -115,7 +115,7 @@ describe('pace', () => {
   });
 
   it('farm mode has no encounters', () => {
-    const b = createBattle({ seed: 4, floor: 1, party: startingParty(), mode: 'farm' });
+    const b = createBattle({ seed: 4, floor: 1, party: veteranParty(), mode: 'farm' });
     const events = run(b, 10 * 60_000);
     expect(events.some((e) => e.type === 'decision' || e.type === 'outcome')).toBe(false);
   });
@@ -123,7 +123,7 @@ describe('pace', () => {
 
 describe('the party grows and shrinks', () => {
   it('recruits join while there is room, never past five', () => {
-    const b = createBattle({ seed: 2, floor: 1, party: startingParty().slice(0, 3), mode: 'active' });
+    const b = createBattle({ seed: 2, floor: 1, party: veteranParty().slice(0, 3), mode: 'active' });
     for (let i = 0; i < 4; i++) {
       startEncounter(b, 'volunteer', []);
       choose(b, 'accept');
@@ -138,7 +138,7 @@ describe('hard, not impossible', () => {
     let over = 0;
     let fallen = 0;
     for (let seed = 1; seed <= 30; seed++) {
-      const b = createBattle({ seed, floor, party: startingParty(), mode: 'active', potions: 3 });
+      const b = createBattle({ seed, floor, party: veteranParty(), mode: 'active', potions: 3 });
       const r = makeRng(seed);
       for (let i = 0; i < 6000 && b.outcome === 'fighting'; i++) {
         if (b.decision !== null) choose(b, pick(b, r));
@@ -253,9 +253,9 @@ describe('places to come back to', () => {
     const b = active(5, 1);
     startEncounter(b, 'ruins', []);
     choose(b, 'mark');
-    const next = createBattle({ seed: 6, floor: 1, party: startingParty(), mode: 'active', places: b.places });
+    const next = createBattle({ seed: 6, floor: 1, party: veteranParty(), mode: 'active', places: b.places });
     expect(placesHere(next).map((p) => p.name)).toEqual(b.places.map((p) => p.name));
-    const other = createBattle({ seed: 6, floor: 2, party: startingParty(), mode: 'active', places: b.places });
+    const other = createBattle({ seed: 6, floor: 2, party: veteranParty(), mode: 'active', places: b.places });
     expect(placesHere(other)).toHaveLength(0);
   });
 
@@ -287,7 +287,7 @@ describe('places to come back to', () => {
 
 describe('the town', () => {
   const inTown = (seed: number, townMs?: number): Battle =>
-    createBattle({ seed, floor: 2, party: startingParty(), mode: 'active', potions: 3, gold: 200, setting: 'ciudad', townMs });
+    createBattle({ seed, floor: 2, party: veteranParty(), mode: 'active', potions: 3, gold: 200, setting: 'ciudad', townMs });
   const townKeys = new Set(ENCOUNTERS.filter((e) => e.where?.includes('ciudad')).map((e) => e.key));
 
   it('is safe: no waves, and only town encounters come up on their own', () => {
@@ -297,7 +297,8 @@ describe('the town', () => {
       for (let t = 0; t < 120_000; t += 100) {
         step(b);
         if (b.decision !== null) {
-          seen.push(b.decision.encounter ?? '');
+          // (someone at the rest spot asking to join is no town encounter)
+          if (b.decision.kind === 'encounter') seen.push(b.decision.encounter ?? '');
           settle(b);
         }
       }
@@ -329,7 +330,8 @@ describe('the town', () => {
     const events = run(b, 5000);
     expect(events.some((e) => e.type === 'setting')).toBe(true);
     expect(b.setting).toBe('campo');
-    run(b, 5000);
+    // the road out to the fields takes a while
+    run(b, 20_000);
     expect(b.wave).toBeGreaterThan(0);
   });
 
@@ -344,7 +346,7 @@ describe('the town', () => {
 
 describe('resting in town', () => {
   it('arriving hurt, the party chooses where to sleep, and nobody heals for free', () => {
-    const party = startingParty().map((a) => ({ ...a, hp: 10 }));
+    const party = veteranParty().map((a) => ({ ...a, hp: 10 }));
     const b = createBattle({ seed: 7, floor: 1, party, mode: 'active', gold: 0, setting: 'ciudad', rested: false });
     step(b);
     expect(b.decision?.encounter).toBe('lodging');
@@ -378,7 +380,7 @@ describe('biomes and night', () => {
   it('an encounter only comes up where it fits', () => {
     for (const biome of ['desierto', 'nieve', 'cueva', 'vacio', 'bosque'] as const) {
       for (let seed = 1; seed <= 15; seed++) {
-        const b = createBattle({ seed, floor: 2, party: startingParty(), mode: 'active', gold: 200, biome });
+        const b = createBattle({ seed, floor: 2, party: veteranParty(), mode: 'active', gold: 200, biome });
         b.places = [];
         for (let t = 0; t < 60_000 && b.outcome === 'fighting'; t += 100) {
           step(b);
@@ -396,14 +398,14 @@ describe('biomes and night', () => {
   });
 
   it('night falls and the monsters get tougher', () => {
-    const day = createBattle({ seed: 9, floor: 2, party: startingParty(), biome: 'pradera', clock: 0 });
-    const night = createBattle({ seed: 9, floor: 2, party: startingParty(), biome: 'pradera', clock: 300_000 });
+    const day = createBattle({ seed: 9, floor: 2, party: veteranParty(), biome: 'pradera', clock: 0 });
+    const night = createBattle({ seed: 9, floor: 2, party: veteranParty(), biome: 'pradera', clock: 300_000 });
     run(day, 2600);
     run(night, 2600);
     const atk = (b: Battle) => b.foes.reduce((s, f) => s + f.atk / f.level, 0) / Math.max(1, b.foes.length);
     expect(night.foes.length).toBeGreaterThan(0);
     expect(atk(night)).toBeGreaterThan(atk(day) * 0.9);
-    const dusk = createBattle({ seed: 1, floor: 1, party: startingParty(), clock: 239_000 });
+    const dusk = createBattle({ seed: 1, floor: 1, party: veteranParty(), clock: 239_000 });
     expect(run(dusk, 2000).some((e) => e.type === 'time' && e.night)).toBe(true);
   });
 });

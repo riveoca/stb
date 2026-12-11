@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readSave, SAVE_KEY, writeSave, type SaveStore } from '@/game/save';
-import { startingParty } from '@/sim/party';
+import { veteranParty } from '@/sim/party';
 
 class MemoryStore implements SaveStore {
   data = new Map<string, string>();
@@ -15,7 +15,7 @@ class MemoryStore implements SaveStore {
   }
 }
 
-const run = () => ({ seed: 7, floor: 3, party: startingParty(), gold: 120, places: [], clock: 5000, mode: 'active' as const, monument: [] });
+const run = () => ({ seed: 7, floor: 3, party: veteranParty(), gold: 120, places: [], clock: 5000, mode: 'active' as const, monument: [] });
 
 describe('save', () => {
   it('reads back what it wrote', () => {

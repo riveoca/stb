@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '@/sim/battle';
 import { choose } from '@/sim/decisions';
 import { arrive, arriveUnique, aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, requestMet, tickAspirants, MAX_ASPIRANTS, ARRIVAL_EVERY_MS } from '@/sim/aspirants';
-import { startingParty } from '@/sim/party';
+import { veteranParty } from '@/sim/party';
 import { ALT_SKILLS, lookName, LOOKS, skillOf, UNIQUES } from '@/data/heroes';
 import figs from '@/assets/figs/figs.json';
 import { WEAPONS } from '@/data/weapons';
@@ -12,8 +12,8 @@ import type { Aspirant, Battle, Foe, SimEvent } from '@/sim/types';
 
 /** A party with room: the player and two companions, in town (no waves), active mode. */
 function roomy(seed = 1, mode: 'active' | 'farm' = 'active'): Battle {
-  const party = startingParty().slice(0, 3);
-  const b = createBattle({ seed, floor: 2, party, mode, setting: 'ciudad', townMs: 10 * 60_000 });
+  const party = veteranParty().slice(0, 3);
+  const b = createBattle({ seed, floor: 2, party, mode, setting: 'ciudad', townMs: 10 * 60_000, gold: 10_000 });
   b.aspirantIn = Number.POSITIVE_INFINITY; // nobody new turns up unless a test says so
   return b;
 }
@@ -57,8 +57,8 @@ describe('who turns up', () => {
   });
 
   it('who turns up does not change how the fight goes', () => {
-    const a = createBattle({ seed: 5, floor: 2, party: startingParty() });
-    const c = createBattle({ seed: 5, floor: 2, party: startingParty() });
+    const a = createBattle({ seed: 5, floor: 2, party: veteranParty() });
+    const c = createBattle({ seed: 5, floor: 2, party: veteranParty() });
     arrive(c, []);
     for (let i = 0; i < 300; i++) {
       step(a);
@@ -97,6 +97,7 @@ describe('meeting the request', () => {
 
   it('gold is paid on joining', () => {
     const b = roomy();
+    b.gold = 0;
     withRequest(b, 'gold', 50);
     tickAspirants(b, []);
     expect(b.decision).toBeNull();
@@ -123,7 +124,7 @@ describe('meeting the request', () => {
   });
 
   it('nobody asks to join a full party', () => {
-    const b = createBattle({ seed: 1, floor: 2, party: startingParty(), mode: 'active', setting: 'ciudad', townMs: 600_000 });
+    const b = createBattle({ seed: 1, floor: 2, party: veteranParty(), mode: 'active', setting: 'ciudad', townMs: 600_000 });
     const x = withRequest(b, 'healer', 1);
     tickAspirants(b, []);
     expect(requestMet(b, x)).toBe(true);
@@ -172,7 +173,7 @@ describe('loading a game', () => {
   it('does not bring the same newcomer twice', () => {
     const b = roomy(11);
     const first = arrive(b, []);
-    const again = createBattle({ seed: 11, floor: 2, party: startingParty().slice(0, 3), setting: 'ciudad', aspirants: b.aspirants, clock: b.clock });
+    const again = createBattle({ seed: 11, floor: 2, party: veteranParty().slice(0, 3), setting: 'ciudad', aspirants: b.aspirants, clock: b.clock });
     const second = arrive(again, []);
     expect(second.id).not.toBe(first.id);
     expect(second.name).not.toBe(first.name);
@@ -228,11 +229,52 @@ describe('generic and unique characters', () => {
       arrive(b, []);
     }
     expect(b.aspirants.filter((y) => y.unique === 'cazador')).toHaveLength(1);
-    const later = createBattle({ seed: 5, floor: 2, party: startingParty().slice(0, 3), setting: 'ciudad', gone: ['cazador'] });
+    const later = createBattle({ seed: 5, floor: 2, party: veteranParty().slice(0, 3), setting: 'ciudad', gone: ['cazador'] });
     later.party.forEach((a) => (a.level = 40));
     for (let i = 0; i < 200; i++) {
       later.aspirants = [];
       expect(arrive(later, []).unique).toBeUndefined();
     }
+  });
+});
+
+describe('hiring and trading places', () => {
+  it('taking someone on costs gold; without it they keep waiting', () => {
+    const b = roomy();
+    withRequest(b, 'kills', 0);
+    b.gold = 0;
+    tickAspirants(b, []);
+    expect(b.decision).toBeNull();
+    b.gold = 10_000;
+    tickAspirants(b, []);
+    choose(b, 'join');
+    expect(b.gold).toBeLessThan(10_000);
+    expect(b.party).toHaveLength(4);
+  });
+
+  it('a full party can trade its weakest for them, who then waits at the fire', () => {
+    const b = createBattle({ seed: 2, floor: 2, party: veteranParty(), mode: 'active', setting: 'ciudad', townMs: 600_000, gold: 10_000 });
+    b.aspirantIn = Number.POSITIVE_INFINITY;
+    b.party[3]!.level = 1;
+    for (const a of b.party) if (a.id !== b.party[3]!.id) a.level = 5;
+    const out = b.party[3]!;
+    const x = withRequest(b, 'kills', 0);
+    tickAspirants(b, []);
+    const swap = b.decision?.options.find((o) => o.key.startsWith('swap:'));
+    expect(swap?.key).toBe(`swap:${out.id}`);
+    choose(b, swap!.key);
+    expect(b.party.some((a) => a.id === x.id)).toBe(true);
+    expect(b.party.some((a) => a.id === out.id)).toBe(false);
+    expect(b.aspirants.some((y) => y.id === out.id)).toBe(true);
+    expect(b.party).toHaveLength(5);
+  });
+
+  it('on its own a full party does not break itself up', () => {
+    const b = createBattle({ seed: 2, floor: 2, party: veteranParty(), mode: 'farm', setting: 'ciudad', townMs: 600_000, gold: 10_000 });
+    b.aspirantIn = Number.POSITIVE_INFINITY;
+    withRequest(b, 'kills', 0);
+    const before = b.party.map((a) => a.id);
+    tickAspirants(b, []);
+    expect(b.party.map((a) => a.id)).toEqual(before);
   });
 });

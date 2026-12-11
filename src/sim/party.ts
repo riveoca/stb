@@ -4,8 +4,8 @@ import { WEAPONS, type WeaponKind } from '@/data/weapons';
 import { statsOf } from './stats';
 import type { Adventurer, Gear, TraitKey } from './types';
 
-// Making adventurers. Recruitment (phase 4) will roll these at random; until then the game starts with a fixed
-// party: the player's own character and four companions, one per weapon family.
+// Making adventurers. A run starts alone: the player's own character. Companions join from the rest spot
+// (sim/aspirants). `veteranParty` is the old fixed party of five, for tests and the dev cheat.
 
 export interface NewAdventurer {
   id: string;
@@ -55,7 +55,13 @@ export function makeAdventurer(n: NewAdventurer): Adventurer {
   return a;
 }
 
+/** How a run starts: alone. */
 export function startingParty(): Adventurer[] {
+  return [makeAdventurer({ id: 'you', name: 'Tú', weapon: 'sword', isPlayer: true })];
+}
+
+/** The player and four companions, one per weapon family (tests; the dev cheat that brings them back). */
+export function veteranParty(): Adventurer[] {
   return [
     makeAdventurer({ id: 'you', name: 'Tú', weapon: 'sword', isPlayer: true }),
     makeAdventurer({ id: 'c1', name: 'Brann', weapon: 'shield', traits: ['sturdy'] }),

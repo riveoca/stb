@@ -1,14 +1,26 @@
-import { chance } from './rng';
+import { chance, pick } from './rng';
 import { isNight } from './battle';
 import type { Adventurer, Battle, Foe, SimEvent } from './types';
 
 // Survival in the background (docs/DISENO.md §4d): food, sanity, fatigue and morale. None of them kills by itself:
 // they make the party weaker or steadier, and change who wants to join. The party looks after them on its own
-// (buys food in town, rests there), so they shape the run without asking for clicks.
+// (buys food in town, rests there), so they shape the run without asking for clicks. Everything in town is paid for:
+// meals at the tavern, the smith's repairs, potions, rations; what the party carries goes in a bag of BAG_SLOTS.
 
-/** Rations the party carries at most, and what one costs in town (more up the tower). */
+/** The bag: no weight, but room for BAG_SLOTS things (a ration or a potion each). What the party stocks up to. */
+export const BAG_SLOTS = 20;
 export const MAX_FOOD = 12;
+export const POTION_STOCK = 4;
+/** Prices in town (more up the tower): a ration, a potion, a point of the smith's mending. */
 export const foodPrice = (floor: number): number => 2 + Math.floor(floor / 2);
+export const potionPrice = (floor: number): number => 8 + 2 * floor;
+export const repairPrice = (floor: number): number => 0.5 + floor * 0.1;
+/** What the bag holds now. */
+export const bagUsed = (b: Battle): number => Math.ceil(b.food) + b.potions;
+const bagRoom = (b: Battle): number => Math.max(0, BAG_SLOTS - bagUsed(b));
+/** When the party heads back to town on its own: spent, breaking, or with broken gear or no food. */
+export const HOME_TRIP_MS = 30_000;
+export const HOME_ASK_MS = 180_000;
 /** Ms in the field per meal: the whole party eats one ration per MEAL_MS per five people. */
 export const MEAL_MS = 60_000;
 /** Chance a downed foe leaves something to eat. */
@@ -20,7 +32,7 @@ const STRESS = { death: 20, cowardDeath: 35, elite: 6, nightWave: 2, lowLife: 5,
 export const UNEASY = 60;
 export const BREAKING = 85;
 /** Fatigue (0…100) per adventurer, gained per wave fought. */
-const FATIGUE_PER_WAVE = 2;
+const FATIGUE_PER_WAVE = 0.35;
 export const TIRED = 40;
 /** Morale (0…100) of the whole party. */
 export const START_MORALE = 60;
@@ -58,14 +70,90 @@ function morale(b: Battle, amount: number): void {
   b.morale = clamp(b.morale + amount);
 }
 
-/** In town: buy rations up to MAX_FOOD with what gold there is. */
+/** In town: buy rations up to MAX_FOOD (and what fits in the bag) with what gold there is. */
 export function buyFood(b: Battle): number {
   const price = foodPrice(b.floor);
-  const want = Math.max(0, Math.ceil(MAX_FOOD - b.food));
+  const want = Math.max(0, Math.min(Math.ceil(MAX_FOOD - b.food), bagRoom(b)));
   const n = Math.min(want, Math.floor(b.gold / price));
   b.food += n;
   b.gold -= n * price;
   return n;
+}
+
+/** Whether the party should head back to town (and why, as they would say it); null to keep going. */
+export function homeReason(b: Battle): string | null {
+  const party = alive(b);
+  // (broken gear or an empty bag are only worth the trip if there is gold to mend or buy with)
+  if (party.some((a) => a.gear.durability <= 0) && b.gold >= repairPrice(b.floor) * 20) return 'Hay armas rotas';
+  if (party.some((a) => (a.fatigue ?? 0) >= 80)) return 'El grupo está agotado';
+  if (party.some((a) => (a.stress ?? 0) >= BREAKING)) return 'Los nervios están al límite';
+  if (b.food <= 0 && b.gold >= foodPrice(b.floor) * 3) return 'No queda comida';
+  return null;
+}
+
+/** On arriving in town: the smith mends what the purse allows, and potions are bought up to POTION_STOCK. */
+export function townErrands(b: Battle, events: SimEvent[]): void {
+  const per = repairPrice(b.floor);
+  let spent = 0;
+  for (const a of alive(b)) {
+    const missing = a.gear.maxDurability - a.gear.durability;
+    const pts = Math.min(missing, Math.floor(b.gold / per));
+    if (pts <= 0) continue;
+    const cost = Math.ceil(pts * per);
+    a.gear.durability += pts;
+    b.gold -= cost;
+    spent += cost;
+  }
+  if (spent > 0) events.push({ type: 'survival', what: 'errand', text: `La herrería repara el equipo (−${spent} de oro).` });
+  const pp = potionPrice(b.floor);
+  const n = Math.max(0, Math.min(POTION_STOCK - b.potions, bagRoom(b), Math.floor(b.gold / pp)));
+  if (n > 0) {
+    b.potions += n;
+    b.gold -= n * pp;
+    events.push({ type: 'survival', what: 'errand', text: `Compráis ${n} ${n === 1 ? 'poción' : 'pociones'} (−${n * pp} de oro).` });
+  }
+}
+
+/** A good moment that lifts spirits: in town a feast (paid), in the field the sky or a find. */
+function cheer(b: Battle, events: SimEvent[]): void {
+  const party = alive(b);
+  const lift = (m: number, stressDown: number, fatigueDown: number, text: string): void => {
+    morale(b, m);
+    for (const a of party) {
+      a.stress = clamp((a.stress ?? 0) - stressDown);
+      a.fatigue = clamp((a.fatigue ?? 0) - fatigueDown);
+    }
+    events.push({ type: 'survival', what: 'cheer', text });
+  };
+  if (b.setting === 'ciudad') {
+    const cost = foodPrice(b.floor) * 3 * party.length;
+    if (b.morale < 85 && b.gold >= cost && chance(b.aspRng, 0.3)) {
+      b.gold -= cost;
+      lift(12, 10, 0, `Un buen banquete en la taberna levanta el ánimo (−${cost} de oro).`);
+    }
+    return;
+  }
+  if (isNight(b)) {
+    if (chance(b.aspRng, 0.08)) lift(10, 8, 0, 'Una aurora ilumina el cielo: el grupo se queda mirándola en silencio.');
+    else if (chance(b.aspRng, 0.06)) lift(6, 4, 0, 'Canciones junto a la hoguera: por un rato se olvida la guerra.');
+    return;
+  }
+  if (chance(b.aspRng, 0.05)) {
+    const [text, m, st, fa] = pick(b.aspRng, [
+      ['Un manantial de agua clara: el grupo bebe y se refresca.', 5, 2, 12],
+      ['Un arcoíris sobre el campo: alguien lo toma por buena señal.', 6, 4, 0],
+      ['Un árbol cargado de fruta madura: comida y risas.', 5, 3, 4],
+    ] as const);
+    lift(m, st, fa, text);
+    if (text.includes('fruta') && bagRoom(b) > 0) b.food = Math.min(MAX_FOOD, b.food + 1);
+  }
+}
+
+/** Dawn after a night out: a little lift. */
+export function survivalDawn(b: Battle, events: SimEvent[]): void {
+  if (b.setting !== 'campo') return;
+  morale(b, 4);
+  events.push({ type: 'survival', what: 'cheer', text: 'Amanece: el grupo recupera el ánimo.' });
 }
 
 /** One step of time. */
@@ -79,8 +167,17 @@ export function tickSurvival(b: Battle, events: SimEvent[], tick: number): void 
     b.morale += Math.sign(START_MORALE - b.morale) * Math.min(Math.abs(START_MORALE - b.morale), TOWN_REST.morale * s);
     if (b.food < MAX_FOOD && b.gold >= foodPrice(b.floor)) {
       const n = buyFood(b);
-      if (n > 0) events.push({ type: 'survival', what: 'fed', text: `Compráis ${n} raciones.` });
+      if (n > 0) events.push({ type: 'survival', what: 'fed', text: `Compráis ${n} ${n === 1 ? 'ración' : 'raciones'}.` });
     }
+    // meals in town are at the tavern, paid in gold (from the bag if the purse is empty)
+    b.mealIn -= tick;
+    if (b.mealIn > 0) return;
+    b.mealIn = MEAL_MS;
+    const eaters = alive(b).length;
+    const bill = Math.ceil((foodPrice(b.floor) * eaters) / 5);
+    if (b.gold >= bill) b.gold -= bill;
+    else b.food = Math.max(0, b.food - eaters / 5);
+    cheer(b, events);
     return;
   }
   b.mealIn -= tick;
@@ -88,6 +185,7 @@ export function tickSurvival(b: Battle, events: SimEvent[], tick: number): void 
   b.mealIn = MEAL_MS;
   const eaters = alive(b).length;
   if (eaters === 0) return;
+  cheer(b, events);
   const before = b.food;
   b.food = Math.max(0, b.food - eaters / 5);
   if (b.food > 0) return;
@@ -112,7 +210,7 @@ export function survivalWaveCleared(b: Battle): void {
 
 export function survivalFoeDown(b: Battle, foe: Foe, events: SimEvent[]): void {
   if (foe.elite) morale(b, MORALE.elite);
-  if (b.food < MAX_FOOD && chance(b.aspRng, FORAGE_CHANCE)) {
+  if (b.food < MAX_FOOD && bagRoom(b) > 0 && chance(b.aspRng, FORAGE_CHANCE)) {
     b.food = Math.min(MAX_FOOD, b.food + 1);
     if (b.food <= 1) events.push({ type: 'survival', what: 'fed', text: 'Algo para comer entre los restos.' });
   }
