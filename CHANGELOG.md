@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.16.0] - 2026-12-11
+
 ### Añadido
 
 - Vuelta a la ciudad cuando el grupo está agotado, con los nervios al límite, con armas rotas o sin comida (en
@@ -202,4 +204,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.13.0]: https://github.com/riveoca/stb/compare/v1.12.0...v1.13.0
 [1.14.0]: https://github.com/riveoca/stb/compare/v1.13.0...v1.14.0
 [1.15.0]: https://github.com/riveoca/stb/compare/v1.14.0...v1.15.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.15.0...HEAD
+[1.16.0]: https://github.com/riveoca/stb/compare/v1.15.0...v1.16.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.16.0...HEAD
