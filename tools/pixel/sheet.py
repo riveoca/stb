@@ -115,3 +115,21 @@ def flash(im: Image.Image) -> Image.Image:
             if a:
                 p[x, y] = nearest(((2 * r + 255) // 3, (2 * g + 235) // 3, (2 * b + 225) // 3)) + (255,)
     return out
+
+
+def add_spans(defs: dict) -> None:
+    """Write each hero's `span` into its figs.json entry: how far it reaches left and right of its root while
+    standing (all idle frames, weapon included). The strip spaces the party by it, so a wide hero gets more room.
+    Reads the sheets on disk, so call it after they are saved."""
+    for name, e in defs.items():
+        if not name.startswith('hero_'):
+            continue
+        im = Image.open(os.path.join(FIGS, f'{name}.png')).convert('RGBA')
+        idle = e['anims']['idle']
+        left = right = 0
+        for i in range(idle['n']):
+            bb = im.crop((i * e['w'], idle['row'] * e['h'], (i + 1) * e['w'], (idle['row'] + 1) * e['h'])).getbbox()
+            if bb:
+                left = max(left, e['root'] - bb[0])
+                right = max(right, bb[2] - e['root'])
+        e['span'] = [left, right]

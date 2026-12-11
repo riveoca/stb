@@ -36,6 +36,8 @@ interface FigDef {
   root: number;
   ground: number;
   anims: Record<string, AnimDef>;
+  /** How far the figure reaches left and right of its root while standing (heroes; tools/pixel/sheet.add_spans). */
+  span?: number[];
 }
 const FIGS = figsJson as Record<string, FigDef>;
 
@@ -48,9 +50,12 @@ const HERO_LOOK: Record<WeaponKind, { sprite: string; tint: number }> = {
   mace: { sprite: 'hero_mace', tint: 0xffffff },
 };
 
-/** Where the party stands (front first) and where foes line up, in art px. */
-const FRONT_X = [268, 234, 200, 166, 132];
-const BACK_X = [196, 162, 128, 94, 60];
+/** Where the party stands: the front row's first hero here, nearest the foes, and everyone else in one line behind
+ *  (front row, then back row), each spaced by how wide it and its neighbour are, so nobody overlaps. In art px. */
+const PARTY_X = 268;
+const PARTY_GAP = 1;
+const SPAN_DEFAULT: [number, number] = [20, 20];
+/** Where foes line up, in art px. */
 const FOE_X = [318, 352, 386];
 const FOE_ENTRY = 160; // px a new foe walks in from
 const SCROLL_SPEED = 0.05; // art px per ms while the party walks between waves
@@ -339,13 +344,15 @@ export async function createStrip(): Promise<StripHandle> {
     }
     for (const l of layers) l.tile.tilePosition.x = -Math.round(scroll * l.factor + (l.drift ? scroll * 0.02 + b.t * 0.002 : 0));
 
-    // The party: front row nearest the foes, back row behind.
-    let fi = 0;
-    let bi = 0;
-    for (const a of b.party) {
+    // The party in one line: front row nearest the foes, back row behind, spaced by their widths.
+    let x = PARTY_X;
+    let leftOfPrev: number | null = null;
+    for (const a of [...b.party.filter((p) => p.row === 'front'), ...b.party.filter((p) => p.row !== 'front')]) {
       const v = heroes.get(a.id);
       if (v === undefined) continue;
-      const x = a.row === 'front' ? (FRONT_X[fi++] ?? 200) : (BACK_X[bi++] ?? 150);
+      const [left = 20, right = 20] = FIGS[HERO_LOOK[a.weapon].sprite]?.span ?? SPAN_DEFAULT;
+      if (leftOfPrev !== null) x -= leftOfPrev + right + PARTY_GAP;
+      leftOfPrev = left;
       v.sprite.position.set(x, GROUND_Y);
       if (a.alive) v.loop(walking ? 'run' : 'idle');
       v.update(dt);

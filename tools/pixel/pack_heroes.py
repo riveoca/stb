@@ -18,7 +18,7 @@ import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
-from sheet import CH, CW, FIGS, GROUND, RX, flash, nearest, pixelate
+from sheet import CH, CW, add_spans, FIGS, GROUND, RX, flash, nearest, pixelate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACK = os.path.join(HERE, 'ref', 'pack')
@@ -542,6 +542,7 @@ def main() -> None:
         defs[name] = entry
         print(name, {a: e['n'] for a, e in entry['anims'].items()}, 'scale %.3f' % scale)
         sheets.append(sheet)
+    add_spans(defs)
     json.dump(defs, open(defs_path, 'w'), indent=2)
     if args:
         z = 3

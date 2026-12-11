@@ -7,6 +7,10 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- Los héroes ya no se superponen en la tira: el grupo va en una sola línea, separado según lo que ocupa cada uno.
+
 ## [1.3.0] - 2026-12-11
 
 ### Añadido

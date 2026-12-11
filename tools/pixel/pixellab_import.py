@@ -19,7 +19,7 @@ import sys
 
 from PIL import Image
 
-from sheet import CH, CW, FIGS, GROUND, RX, pixelate
+from sheet import CH, CW, add_spans, FIGS, GROUND, RX, pixelate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = os.path.join(HERE, 'ref', 'pixellab')
@@ -259,6 +259,7 @@ def main() -> None:
         defs[name] = entry
         sheets.append(sheet)
         print(name, {a: e['n'] for a, e in entry['anims'].items()})
+    add_spans(defs)
     json.dump(defs, open(defs_path, 'w'), indent=2)
     if len(sys.argv) > 1:
         z = 3
