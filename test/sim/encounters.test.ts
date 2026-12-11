@@ -152,7 +152,8 @@ describe('hard, not impossible', () => {
   });
 
   it('taking every risk deep in, people die, but most runs survive', () => {
-    const r = play(4, (b) => b.decision?.options[0]?.key ?? '');
+    // (aspirants offering to fill the gaps are turned away: this is about the encounters' own risk)
+    const r = play(4, (b) => (b.decision?.kind === 'aspirant' ? 'refuse' : b.decision?.options[0]?.key ?? ''));
     expect(r.fallen).toBeGreaterThan(0);
     expect(r.over).toBeLessThan(15);
   });

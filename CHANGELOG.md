@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- En la vista mínima los aspirantes esperan en el lado izquierdo de la barra, con su barra de paciencia; al
+  pulsarlos se abre su panel.
+
 ## [1.4.0] - 2026-12-11
 
 ### Añadido

@@ -1,6 +1,7 @@
 import { Application, Assets, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { ART_H, ART_W, GROUND_Y } from './layout';
 import { Session, useGame } from './session';
+import { isCompactView } from '@/platform/viewMode';
 import { ALL_FOES } from '@/data/biomes';
 import type { WeaponKind } from '@/data/weapons';
 import { statsOf } from '@/sim/stats';
@@ -20,7 +21,7 @@ const SCENES = biomesJson.biomes as Record<Scene, { layers: { name: string; fact
 const NIGHT_TINT = 0x5c6aa8;
 const propUrls = import.meta.glob('../assets/props/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** Where an encounter's prop stands (art px), and how long it stays once the encounter is over. */
-const PROP_X = 430;
+const PROP_X = 330;
 const PROP_LINGER_MS = 3000;
 const figUrls = import.meta.glob('../assets/figs/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -43,7 +44,7 @@ interface FigDef {
 const FIGS = figsJson as Record<string, FigDef>;
 
 /** Looks per weapon: STB's heroes, from PixelLab (tools/pixel/pixellab_import.py) or from the sprite pack, animated piece by piece (tools/pixel/pack_heroes.py). */
-const HERO_LOOK: Record<WeaponKind, { sprite: string; tint: number }> = {
+export const HERO_LOOK: Record<WeaponKind, { sprite: string; tint: number }> = {
   shield: { sprite: 'hero_shield', tint: 0xffffff },
   sword: { sprite: 'hero_sword', tint: 0xffffff },
   rapier: { sprite: 'hero_rapier', tint: 0xffffff },
@@ -53,11 +54,15 @@ const HERO_LOOK: Record<WeaponKind, { sprite: string; tint: number }> = {
 
 /** Where the party stands: the front row's first hero here, nearest the foes, and everyone else in one line behind
  *  (front row, then back row), each spaced by how wide it and its neighbour are, so nobody overlaps. In art px. */
-const PARTY_X = 396;
+const PARTY_X = 268;
 const PARTY_GAP = 1;
 const SPAN_DEFAULT: [number, number] = [20, 20];
 /** Where foes line up, in art px. */
-const FOE_X = [446, 480, 514];
+const FOE_X = [318, 352, 386];
+/** Full view: the rest spot is in the strip, on the left, so the fight moves right by this much. In the compact
+ *  view the rest spot is drawn on the bar's left side instead (ui/RestSpot) and the fight keeps its place. */
+const REST_ROOM = 128;
+const room = (): number => (isCompactView() ? 0 : REST_ROOM);
 /** The rest spot on the left (docs/DISENO.md §4b-bis): the tent, the campfire, and where the aspirants stand. */
 const REST = { tent: 62, fire: 96, aspirants: [128, 162, 196] } as const;
 /** Patience bars over the aspirants: running out (amber), request met (green). */
@@ -131,6 +136,13 @@ class FigView {
     const tex = this.frames.get(this.anim)?.[this.frame];
     if (tex !== undefined) this.sprite.texture = tex;
   }
+}
+
+/** Each aspirant's own hue shift (degrees), so they don't read as the party's heroes; the same in both views. */
+export function aspirantHue(id: string): number {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return 40 + (h % 280);
 }
 
 export interface StripHandle {
@@ -250,11 +262,6 @@ export async function createStrip(): Promise<StripHandle> {
   }
   /** One view per aspirant, each with its own hue so they don't read as the party's own heroes. */
   const waiting = new Map<string, FigView>();
-  const hueOf = (id: string): number => {
-    let h = 0;
-    for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return 40 + (h % 280);
-  };
   const syncAspirants = (): void => {
     const ids = new Set(session.battle.aspirants.map((x) => x.id));
     for (const [id, v] of waiting) {
@@ -267,7 +274,7 @@ export async function createStrip(): Promise<StripHandle> {
       const v = makeFig(HERO_LOOK[x.weapon].sprite);
       if (v === null) continue;
       const hue = new ColorMatrixFilter();
-      hue.hue(hueOf(x.id), false);
+      hue.hue(aspirantHue(x.id), false);
       v.sprite.filters = [hue];
       waiting.set(x.id, v);
       rest.addChild(v.sprite);
@@ -343,7 +350,7 @@ export async function createStrip(): Promise<StripHandle> {
       image.anchor.set(0.5, 1);
       propLayer.addChild(image);
     }
-    prop = { key, def, x: PROP_X, linger: PROP_LINGER_MS, fig, image };
+    prop = { key, def, x: PROP_X + room(), linger: PROP_LINGER_MS, fig, image };
   };
 
   let scroll = 0;
@@ -391,7 +398,7 @@ export async function createStrip(): Promise<StripHandle> {
     for (const l of layers) l.tile.tilePosition.x = -Math.round(scroll * l.factor + (l.drift ? scroll * 0.02 + b.t * 0.002 : 0));
 
     // The party in one line: front row nearest the foes, back row behind, spaced by their widths.
-    let x = PARTY_X;
+    let x = PARTY_X + room();
     let leftOfPrev: number | null = null;
     for (const a of [...b.party.filter((p) => p.row === 'front'), ...b.party.filter((p) => p.row !== 'front')]) {
       const v = heroes.get(a.id);
@@ -403,7 +410,8 @@ export async function createStrip(): Promise<StripHandle> {
       if (a.alive) v.loop(walking ? 'run' : 'idle');
       v.update(dt);
     }
-    // The rest spot: the campfire burns, the aspirants wait in their places.
+    // The rest spot: the campfire burns, the aspirants wait in their places (in the strip only in the full view).
+    rest.visible = room() > 0;
     fire?.update(dt);
     session.battle.aspirants.forEach((x, i) => {
       const v = waiting.get(x.id);
@@ -419,7 +427,7 @@ export async function createStrip(): Promise<StripHandle> {
       if (alive) {
         f.entry = Math.max(0, f.entry - dt * 0.25);
         if (f.entry === 0) f.view.loop('idle');
-        f.view.sprite.position.set((FOE_X[slot++] ?? 400) + Math.round(f.entry), GROUND_Y);
+        f.view.sprite.position.set((FOE_X[slot++] ?? 400) + room() + Math.round(f.entry), GROUND_Y);
       } else if (f.view.done) {
         f.view.sprite.destroy();
         foes.delete(id);
@@ -436,7 +444,7 @@ export async function createStrip(): Promise<StripHandle> {
     }
     for (const x of b.aspirants) {
       const v = waiting.get(x.id);
-      if (v === undefined) continue;
+      if (v === undefined || !rest.visible) continue;
       const met = requestMet(b, x);
       lifeBar(bars, v.sprite.x, met ? 1 : x.patience / Math.max(1, x.patienceTotal), met ? MET_COLOR : PATIENCE_COLOR);
     }
