@@ -26,7 +26,9 @@ REF = os.path.join(HERE, 'ref', 'pixellab')
 HEIGHT = 42  # px from the top of the head to the soles, standing, as the other heroes
 
 # Per hero: the PixelLab download (folder with rotations/ and animations/<name>/east/frame_NNN.png), which of its
-# animations plays each of the game's (the first that exists), and each one's frame times.
+# animations plays each of the game's (the first that exists), each one's frame times, and optionally the frames to
+# leave out (a fourth item: their numbers). effects=False keeps glowing colours that are part of the design (a
+# glowing blade, glowing eyes) instead of peeling them off as painted effects.
 HEROES = {
     'hero_shield': dict(
         src='paladin/v3',
@@ -35,6 +37,18 @@ HEROES = {
             'run': (['run'], 70, True),
             'attack': (['attack'], [110, 90, 80, 70, 50, 50, 60, 80, 130], False),
             'hurt': (['hurt_shield', 'hurt'], [50, 60, 70, 70, 80, 80, 90], False),
+            'death': (['death'], 80, False),
+        },
+    ),
+    'hero_cazador': dict(
+        src='cazador/v1',
+        effects=False,
+        anims={
+            'idle': (['idle'], 170, True),
+            'run': (['run'], 70, True),
+            # frames 5 and 6 have a white flash painted over the hand
+            'attack': (['attack'], [120, 90, 70, 50, 50, 70, 130], False, {5, 6}),
+            'hurt': (['hurt'], [50, 60, 70, 70, 80, 80, 90], False),
             'death': (['death'], 80, False),
         },
     ),
@@ -173,12 +187,15 @@ def build(name: str, cfg: dict) -> tuple[Image.Image, dict]:
     ref_h = solid(idle[0]).getbbox()[3] - solid(idle[0]).getbbox()[1]
     scale = HEIGHT / ref_h
     rows = {}
-    for anim, (names, ms, loop) in cfg['anims'].items():
+    for anim, (names, ms, loop, *rest) in cfg['anims'].items():
         got = frames_of(folder, names)
+        if got is not None and rest:
+            got = [f for i, f in enumerate(got) if i not in rest[0]]
         if got is None:
             got = bob(rot) if anim == 'run' else fall(rot) if anim == 'death' else [rot]
             print(f'  {name}.{anim}: no PixelLab frames yet, stand-in')
-        got = [drop_effects(f) for f in got]
+        if cfg.get('effects', True):
+            got = [drop_effects(f) for f in got]
         k_list = place(got, ref_h, None)
         cells = []
         for f, k, feet, root in k_list:

@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Hoja del cazador hecha con PixelLab (reposo, carrera, ataque, golpe y muerte); el importador puede quitar cuadros
+  de una animación y conservar los brillos propios del sprite.
+
 ## [1.0.1] - 2026-12-11
 
 ### Cambiado
