@@ -7,6 +7,10 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- Los aspirantes ya no gastan comida ni acumulan tensión mientras esperan.
+
 ## [1.6.0] - 2026-12-11
 
 ### Añadido

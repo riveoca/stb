@@ -35,7 +35,8 @@ export function offer(b: Battle, d: Omit<Decision, 'id'>, events: SimEvent[]): v
     return;
   }
   // Options that are not one dice roll still get a number: how often they end with nobody dead.
-  for (const o of decision.options) {
+  // (An aspirant asking to join is no fight: nothing to estimate.)
+  for (const o of decision.kind === 'aspirant' ? [] : decision.options) {
     if (o.odds !== undefined) continue;
     const s = survival(b, decision, o.key);
     if (s !== null) {

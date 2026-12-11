@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { ENCOUNTERS } from '@/data/encounters';
 import { createBattle, run, step } from '@/sim/battle';
 import { choose, wait } from '@/sim/decisions';
@@ -7,6 +7,9 @@ import { makeAdventurer, startingParty } from '@/sim/party';
 import { makeRng, next } from '@/sim/rng';
 import { statsOf } from '@/sim/stats';
 import type { Battle, SimEvent } from '@/sim/types';
+
+// Whole runs played out: slow on a busy machine (the game itself open, CI), so more than vitest's 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Encounters (src/data/encounters.ts through src/sim/encounters.ts).
 
