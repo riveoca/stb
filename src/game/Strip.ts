@@ -39,12 +39,12 @@ interface FigDef {
 }
 const FIGS = figsJson as Record<string, FigDef>;
 
-/** Looks per weapon: STB's heroes, from the sprite pack, animated piece by piece (tools/pixel/pack_heroes.py). */
+/** Looks per weapon: STB's heroes, from PixelLab (tools/pixel/pixellab_import.py) or from the sprite pack, animated piece by piece (tools/pixel/pack_heroes.py). */
 const HERO_LOOK: Record<WeaponKind, { sprite: string; tint: number }> = {
   shield: { sprite: 'hero_shield', tint: 0xffffff },
   sword: { sprite: 'hero_sword', tint: 0xffffff },
   rapier: { sprite: 'hero_rapier', tint: 0xffffff },
-  daggers: { sprite: 'hero_daggers', tint: 0xffffff },
+  daggers: { sprite: 'hero_cazador', tint: 0xffffff }, // PixelLab (tools/pixel/pixellab_import.py); the hooded hero_daggers is kept
   mace: { sprite: 'hero_mace', tint: 0xffffff },
 };
 

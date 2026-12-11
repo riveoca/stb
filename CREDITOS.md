@@ -18,10 +18,12 @@ STB está inspirado en **TBH: Task Bar Hero**, y toma como base y referencia **T
 
 ## Héroes
 
-- El paladín (`hero_shield`) está dibujado y animado con **PixelLab** (https://www.pixellab.ai) e importado con
-  `tools/pixel/pixellab_import.py`.
-- Los otros cuatro (`hero_sword`, `hero_rapier`, `hero_daggers`, `hero_mace`) salen de un pack de personajes hecho
-  con IA de imagen (`tools/pixel/ref/pack/`) y se animan por piezas con `tools/pixel/pack_heroes.py`.
+- El paladín (`hero_shield`) y el cazador (`hero_cazador`, el aspecto de las dagas) están dibujados y animados con
+  **PixelLab** (https://www.pixellab.ai) e importados con `tools/pixel/pixellab_import.py`. El cazador parte de un
+  diseño hecho con IA de imagen (`tools/pixel/ref/chatgpt/`).
+- Los otros (`hero_sword`, `hero_rapier`, `hero_mace` y el encapuchado `hero_daggers`, que queda guardado) salen de un
+  pack de personajes hecho con IA de imagen (`tools/pixel/ref/pack/`) y se animan por piezas con
+  `tools/pixel/pack_heroes.py`.
 
 ## Arte propio de STB
 

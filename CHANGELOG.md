@@ -7,6 +7,10 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- El cazador es el aspecto de las dagas (Kael).
+
 ## [1.1.0] - 2026-12-11
 
 ### Añadido
