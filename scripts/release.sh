@@ -37,7 +37,7 @@ def edit(path, fn):
     with open(path, encoding="utf-8") as f:
         text = f.read()
     new = fn(text)
-    if new == text:
+    if new == text and version not in text:
         sys.exit(f"No se encontró la versión en {path}")
     with open(path, "w", encoding="utf-8") as f:
         f.write(new)

@@ -7,6 +7,15 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Botín menos generoso (1 % por monstruo, 20 % por élite) y rarezas altas más raras.
+- Script `scripts/release.sh` para publicar versiones, instalación en los README y licencia en `LICENSE`.
+
+### Corregido
+
+- `release.sh` acepta archivos que ya tienen la versión.
+
 ## [1.18.0] - 2026-12-11
 
 ### Añadido
