@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.17.0] - 2026-12-11
+
 ### Añadido
 
 - Equipo con rarezas (común, poco común, raro, épico, legendario) en tres huecos: arma, armadura y abalorio. La
@@ -220,4 +222,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.14.0]: https://github.com/riveoca/stb/compare/v1.13.0...v1.14.0
 [1.15.0]: https://github.com/riveoca/stb/compare/v1.14.0...v1.15.0
 [1.16.0]: https://github.com/riveoca/stb/compare/v1.15.0...v1.16.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.16.0...HEAD
+[1.17.0]: https://github.com/riveoca/stb/compare/v1.16.0...v1.17.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.17.0...HEAD

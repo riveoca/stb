@@ -1,7 +1,7 @@
 {
   "name": "stb",
   "private": true,
-  "version": "1.16.0",
+  "version": "1.17.0",
   "type": "module",
   "description": "STB — idle RPG de una torre de 100 pisos que vive en la barra de tareas.",
   "scripts": {
