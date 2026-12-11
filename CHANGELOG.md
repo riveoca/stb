@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.11.1] - 2026-12-11
+
 ### Corregido
 
 - La barra se descolocaba al volver de la suspensión: un vigilante la devuelve a su sitio al despertar, cuando el
@@ -146,4 +148,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.9.0]: https://github.com/riveoca/stb/compare/v1.8.0...v1.9.0
 [1.10.0]: https://github.com/riveoca/stb/compare/v1.9.0...v1.10.0
 [1.11.0]: https://github.com/riveoca/stb/compare/v1.10.0...v1.11.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.11.0...HEAD
+[1.11.1]: https://github.com/riveoca/stb/compare/v1.11.0...v1.11.1
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.11.1...HEAD
