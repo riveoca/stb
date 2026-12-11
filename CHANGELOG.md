@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.7.0] - 2026-12-11
+
 ### Añadido
 
 - Personajes genéricos y únicos: los genéricos aparecen con una variante de aspecto (seis colores del paladín) y
@@ -103,4 +105,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.5.0]: https://github.com/riveoca/stb/compare/v1.4.0...v1.5.0
 [1.6.0]: https://github.com/riveoca/stb/compare/v1.5.0...v1.6.0
 [1.6.1]: https://github.com/riveoca/stb/compare/v1.6.0...v1.6.1
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.6.1...HEAD
+[1.7.0]: https://github.com/riveoca/stb/compare/v1.6.1...v1.7.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.7.0...HEAD
