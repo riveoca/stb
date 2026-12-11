@@ -189,6 +189,22 @@ con su **historia**, su **petición** y su **paciencia**. Caben hasta tres a la 
 - Conviven con los encuentros de reclutas que se unen al momento (voluntarios, el retador vencido…).
 - Ritmo de pruebas: sale uno nuevo de vez en cuando (más en la ciudad), paciencias de unos minutos.
 
+### 4b-ter. Personajes genéricos y únicos
+
+Quien puede unirse al grupo es de dos clases:
+
+- **Genéricos.** Cualquier aventurero de un arma. Hay muchos y cada uno es distinto: al aparecer se sortea su
+  **aspecto** (una de las variantes de color del arma, `LOOKS` en `src/data/heroes.ts`, hechas con
+  `tools/pixel/variants.py`), su **habilidad** (una de las dos del arma: la de `weapons.ts` o la de `ALT_SKILLS`),
+  su carácter, su rasgo, su historia y su petición. Cada combinación es una persona distinta.
+- **Únicos.** Una persona concreta, construida a partir de un personaje que nos gusta (el primero, Jin-Woo, el
+  Cazador de Sombras). Solo hay uno: su aspecto, carácter, habilidad propia, historia y petición son fijos. Nunca
+  aparece con variantes ni dos veces a la vez (en el grupo o esperando), y si muere queda en el Monumento y no
+  vuelve en esa partida. Aparece en la fogata con poca probabilidad (`UNIQUE_CHANCE`) y solo cuando el grupo tiene
+  el nivel que pide (`minLevel`).
+
+Mientras esperan, los aspirantes se ven un poco desaturados y solo en reposo: no forman parte de la pelea.
+
 ### 4c. La muerte es permanente
 
 - Un **compañero** que muere **desaparece para siempre**. *Propuesta:* su equipo se pierde con él, salvo lo que

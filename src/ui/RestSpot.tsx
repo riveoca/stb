@@ -1,5 +1,5 @@
 import figsJson from '@/assets/figs/figs.json';
-import { HERO_LOOK } from '@/game/Strip';
+import { spriteOf } from '@/game/Strip';
 import type { AspirantLine } from '@/game/session';
 import type { WeaponKind } from '@/data/weapons';
 import type { RestKind } from '@/data/biomes';
@@ -47,7 +47,7 @@ function Decor({ kind }: { kind: RestKind }): React.JSX.Element {
 
 const CSS = `@keyframes stb-idle { to { background-position-x: var(--end); } }`;
 
-function Figure({ name, x, title, onClick }: { name: string; x: number; title?: string; onClick?: () => void }): React.JSX.Element | null {
+function Figure({ name, x, title, onClick, waiting = false }: { name: string; x: number; title?: string; onClick?: () => void; waiting?: boolean }): React.JSX.Element | null {
   const f = FIGS[name];
   const url = sheetUrl(name);
   const idle = f?.anims.idle;
@@ -66,6 +66,8 @@ function Figure({ name, x, title, onClick }: { name: string; x: number; title?: 
         backgroundImage: `url(${url})`,
         backgroundPositionY: -idle.row * f.h,
         imageRendering: 'pixelated',
+        // waiting, not fighting: a little greyer, so they read as idle
+        filter: waiting ? 'saturate(0.55) brightness(0.95)' : undefined,
         animation: `stb-idle ${total}ms steps(${idle.n}) infinite`,
         ['--end' as string]: `${-idle.n * f.w}px`,
         cursor: onClick ? 'pointer' : undefined,
@@ -85,14 +87,14 @@ export function RestSpot({ aspirants, kind, onOpen }: { aspirants: AspirantLine[
       {kind !== 'ciudad' && <Figure name="prop_campfire" x={FIRE_X} />}
       {aspirants.slice(0, 3).map((a, i) => {
         const x = FIRE_X + (i + 1) * STEP;
-        const look = HERO_LOOK[a.weapon as WeaponKind];
         const share = a.met ? 1 : Math.max(0, Math.min(1, a.patienceShare));
         return (
           <div key={a.id}>
             <Figure
-              name={look?.sprite ?? 'hero_sword'}
+              name={spriteOf({ weapon: a.weapon as WeaponKind, look: a.look })}
+              waiting
               x={x}
-              title={`${a.name} (nivel ${a.level}, ${a.mood}): «${a.request}»${a.met ? ' — cumplido' : ''}`}
+              title={`${a.name}${a.epithet !== null ? `, ${a.epithet}` : ''} (nivel ${a.level}, ${a.mood}, ${a.skill}): «${a.request}»${a.met ? ' — cumplido' : ''}`}
               onClick={onOpen}
             />
             <div style={{ position: 'absolute', left: x - 9, top: 4, width: 18, height: 4, background: '#14101c', pointerEvents: 'none' }}>

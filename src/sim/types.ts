@@ -1,3 +1,4 @@
+import type { UniqueKey } from '@/data/heroes';
 import type { Biome } from '@/data/biomes';
 import type { RequestKind } from '@/data/aspirants';
 import type { Mood } from '@/data/moods';
@@ -33,6 +34,10 @@ export interface Adventurer {
   gear: Gear;
   traits: TraitKey[];
   alive: boolean;
+  /** Generic: which of the weapon's looks (data/heroes LOOKS) and which of its two skills. Unique: who they are. */
+  look?: string;
+  skill?: string;
+  unique?: UniqueKey;
   /** Combat-only: ms until the next blow, weapon-skill charge, guard time left. */
   swing: number;
   charge: number;
@@ -153,6 +158,11 @@ export interface Aspirant {
   mood: Mood;
   /** Who they are and why they want to join. */
   story: string;
+  /** Generic: which of the weapon's looks (data/heroes LOOKS) and which of its two skills. Unique: who they are. */
+  look?: string;
+  skill?: string;
+  unique?: UniqueKey;
+
   request: AspirantRequest;
   /** Ms of patience left, and what it started at. */
   patience: number;
@@ -166,6 +176,8 @@ export interface Fallen {
   level: number;
   floor: number;
   killedBy: string;
+  /** A unique who fell: they never come back (data/heroes). */
+  unique?: UniqueKey;
 }
 
 export interface Battle {
@@ -216,6 +228,8 @@ export interface Battle {
   fallen: Fallen[];
   /** Waiting at the rest spot to join (sim/aspirants). */
   aspirants: Aspirant[];
+  /** Uniques who fell in this run (data/heroes): they never turn up again. */
+  gone: UniqueKey[];
   /** The aspirants' own dice, apart from the fight's, so who turns up never changes how the waves go. */
   aspRng: Rng;
   /** Ms until the next chance of a new aspirant turning up. */

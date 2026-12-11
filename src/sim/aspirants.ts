@@ -1,8 +1,9 @@
+import { ALT_SKILLS, LOOKS, UNIQUE_CHANCE, UNIQUES, type UniqueDef } from '@/data/heroes';
 import { FAVOR_STORIES, GREED, PATIENCE, REQUESTS, STORIES, type RequestKind } from '@/data/aspirants';
 import { BIOME_FOES } from '@/data/biomes';
 import { MOODS, rollMood } from '@/data/moods';
 import { characterName } from '@/data/names';
-import { WEAPON_KINDS } from '@/data/weapons';
+import { WEAPON_KINDS, WEAPONS } from '@/data/weapons';
 import { offer } from './decisions';
 import { makeAdventurer } from './party';
 import { chance, int, next, pick } from './rng';
@@ -78,9 +79,45 @@ function rollRequest(b: Battle, level: number, greedy: boolean): { request: Aspi
 }
 
 /** Someone new turns up at the rest spot. */
+/** A unique free to turn up now: not in the party, not waiting, not dead, and the party strong enough for them. */
+function freeUnique(b: Battle, avg: number): UniqueDef | null {
+  const here = new Set([...b.party, ...b.aspirants].map((y) => y.unique).filter((k) => k !== undefined));
+  const free = Object.values(UNIQUES).filter((u) => !here.has(u.key) && !b.gone.includes(u.key) && avg >= u.minLevel);
+  return free.length === 0 ? null : pick(b.aspRng, free);
+}
+
+/** A unique arrives: always the same person, asking the same thing. */
+export function arriveUnique(b: Battle, u: UniqueDef, events: SimEvent[]): Aspirant {
+  const party = alive(b);
+  const avg = party.reduce((s, a) => s + a.level, 0) / Math.max(1, party.length);
+  const patience = Math.round(u.minutes * 60_000 * PATIENCE[u.mood]);
+  const x: Aspirant = {
+    id: `u-${u.key}`,
+    name: u.name,
+    weapon: u.weapon,
+    level: Math.max(u.minLevel, Math.round(avg) + 1),
+    traits: [...u.traits],
+    mood: u.mood,
+    story: u.story,
+    request: { kind: u.request.kind, text: u.request.text, need: u.request.need, done: 0 },
+    patience,
+    patienceTotal: patience,
+    askIn: 0,
+    look: u.sprite,
+    unique: u.key,
+  };
+  b.aspirants.push(x);
+  events.push({ type: 'aspirant', who: x.id, what: 'came', text: `${u.name}, ${u.epithet}, espera en la fogata: «${u.request.text}»` });
+  return x;
+}
+
 export function arrive(b: Battle, events: SimEvent[]): Aspirant {
   const party = alive(b);
   const avg = party.reduce((s, a) => s + a.level, 0) / Math.max(1, party.length);
+  if (chance(b.aspRng, UNIQUE_CHANCE)) {
+    const u = freeUnique(b, avg);
+    if (u !== null) return arriveUnique(b, u, events);
+  }
   const level = Math.max(1, Math.round(avg) + int(b.aspRng, -2, 1));
   const mood = rollMood(b.aspRng, { amable: 1, astuto: 1, cobarde: 1, codicioso: 1, orgulloso: 1, violento: 1 });
   const trait = MOODS[mood].trait;
@@ -90,10 +127,14 @@ export function arrive(b: Battle, events: SimEvent[]): Aspirant {
   while (b.aspirants.some((y) => y.id === id) || b.party.some((y) => y.id === id)) id = `${id}x`;
   let name = characterName(b.aspRng);
   for (let i = 0; i < 5 && [...b.aspirants, ...b.party].some((y) => y.name === name); i++) name = characterName(b.aspRng);
+  const weapon = pick(b.aspRng, WEAPON_KINDS);
   const x: Aspirant = {
     id,
     name,
-    weapon: pick(b.aspRng, WEAPON_KINDS),
+    weapon,
+    // a generic: one of the weapon's looks and one of its two skills
+    look: pick(b.aspRng, LOOKS[weapon]),
+    skill: chance(b.aspRng, 0.5) ? ALT_SKILLS[weapon].key : WEAPONS[weapon].skill.key,
     level,
     traits: trait === null ? [] : [trait],
     mood,
@@ -156,7 +197,7 @@ export function applyAspirant(b: Battle, d: Decision, key: string, events: SimEv
     return;
   }
   if (x.request.kind === 'gold') b.gold -= x.request.need;
-  const a = makeAdventurer({ id: x.id, name: x.name, weapon: x.weapon, level: x.level, traits: x.traits });
+  const a = makeAdventurer({ id: x.id, name: x.name, weapon: x.weapon, level: x.level, traits: x.traits, look: x.look, skill: x.skill, unique: x.unique });
   b.party.push(a);
   b.aspirants = b.aspirants.filter((y) => y.id !== x.id);
   events.push({ type: 'joined', who: a.id });

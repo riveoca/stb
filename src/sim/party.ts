@@ -1,3 +1,4 @@
+import type { UniqueKey } from '@/data/heroes';
 import { WEAPONS, type WeaponKind } from '@/data/weapons';
 import { statsOf } from './stats';
 import type { Adventurer, TraitKey } from './types';
@@ -13,6 +14,9 @@ export interface NewAdventurer {
   isPlayer?: boolean;
   traits?: TraitKey[];
   gearPower?: number;
+  look?: string;
+  skill?: string;
+  unique?: UniqueKey;
 }
 
 export const NEW_GEAR_DURABILITY = 100;
@@ -30,6 +34,9 @@ export function makeAdventurer(n: NewAdventurer): Adventurer {
     gear: { power: n.gearPower ?? 10, durability: NEW_GEAR_DURABILITY, maxDurability: NEW_GEAR_DURABILITY },
     traits: n.traits ?? [],
     alive: true,
+    ...(n.look !== undefined ? { look: n.look } : {}),
+    ...(n.skill !== undefined ? { skill: n.skill } : {}),
+    ...(n.unique !== undefined ? { unique: n.unique } : {}),
     swing: 0,
     charge: 0,
     guardMs: 0,

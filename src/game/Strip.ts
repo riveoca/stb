@@ -1,4 +1,4 @@
-import { Application, Assets, Container, Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { Application, Assets, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { ART_H, ART_W, GROUND_Y } from './layout';
 import { Session, useGame } from './session';
 import { isCompactView } from '@/platform/viewMode';
@@ -43,12 +43,18 @@ interface FigDef {
 }
 const FIGS = figsJson as Record<string, FigDef>;
 
-/** Looks per weapon: STB's heroes, from PixelLab (tools/pixel/pixellab_import.py) or from the sprite pack, animated piece by piece (tools/pixel/pack_heroes.py). */
+/** The sheet an adventurer is drawn with: their own look (a generic's variant, a unique's drawing), else their
+ *  weapon's base look. */
+export function spriteOf(a: { weapon: WeaponKind; look?: string }): string {
+  return a.look !== undefined && FIGS[a.look] !== undefined ? a.look : HERO_LOOK[a.weapon].sprite;
+}
+
+/** Looks per weapon (the base of each, data/heroes LOOKS has the variants): STB's heroes, from PixelLab (tools/pixel/pixellab_import.py) or from the sprite pack, animated piece by piece (tools/pixel/pack_heroes.py). */
 export const HERO_LOOK: Record<WeaponKind, { sprite: string; tint: number }> = {
   shield: { sprite: 'hero_shield', tint: 0xffffff },
   sword: { sprite: 'hero_sword', tint: 0xffffff },
   rapier: { sprite: 'hero_rapier', tint: 0xffffff },
-  daggers: { sprite: 'hero_cazador', tint: 0xffffff }, // PixelLab (tools/pixel/pixellab_import.py); the hooded hero_daggers is kept
+  daggers: { sprite: 'hero_daggers', tint: 0xffffff }, // the PixelLab hunter (hero_cazador) is a unique's, data/heroes
   mace: { sprite: 'hero_mace', tint: 0xffffff },
 };
 
@@ -232,8 +238,7 @@ export async function createStrip(): Promise<StripHandle> {
     }
     for (const a of session.battle.party) {
       if (heroes.has(a.id)) continue;
-      const look = HERO_LOOK[a.weapon];
-      const v = makeFig(look.sprite, look.tint);
+      const v = makeFig(spriteOf(a), HERO_LOOK[a.weapon].tint);
       if (v === null) continue;
       heroes.set(a.id, v);
       world.addChild(v.sprite);
@@ -264,8 +269,12 @@ export async function createStrip(): Promise<StripHandle> {
     }
     for (const x of session.battle.aspirants) {
       if (waiting.has(x.id)) continue;
-      const v = makeFig(HERO_LOOK[x.weapon].sprite);
+      const v = makeFig(spriteOf(x));
       if (v === null) continue;
+      // waiting, not fighting: a little greyer, so they read as idle
+      const grey = new ColorMatrixFilter();
+      grey.saturate(-0.45, false);
+      v.sprite.filters = [grey];
       waiting.set(x.id, v);
       rest.addChild(v.sprite);
     }
@@ -393,7 +402,7 @@ export async function createStrip(): Promise<StripHandle> {
     for (const a of [...b.party.filter((p) => p.row === 'front'), ...b.party.filter((p) => p.row !== 'front')]) {
       const v = heroes.get(a.id);
       if (v === undefined) continue;
-      const [left = 20, right = 20] = FIGS[HERO_LOOK[a.weapon].sprite]?.span ?? SPAN_DEFAULT;
+      const [left = 20, right = 20] = FIGS[spriteOf(a)]?.span ?? SPAN_DEFAULT;
       if (leftOfPrev !== null) x -= leftOfPrev + right + PARTY_GAP;
       leftOfPrev = left;
       v.sprite.position.set(x, GROUND_Y);

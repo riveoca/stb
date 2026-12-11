@@ -1,3 +1,4 @@
+import { skillOf, type UniqueKey } from '@/data/heroes';
 import { ALL_FOES, BIOME_FOES, biomesOf, type Biome } from '@/data/biomes';
 import { FOE_BASE, FOE_GROWTH, MAX_WAVE, floorLevel } from '@/data/foes';
 import { WEAPONS } from '@/data/weapons';
@@ -65,6 +66,8 @@ export interface BattleSetup {
   rested?: boolean;
   /** Waiting at the rest spot (sim/aspirants), carried from the last battle. */
   aspirants?: Aspirant[];
+  /** Uniques already dead in this run (from the Monument). */
+  gone?: UniqueKey[];
 }
 
 export function createBattle(setup: BattleSetup): Battle {
@@ -107,6 +110,7 @@ export function createBattle(setup: BattleSetup): Battle {
     outcome: 'fighting',
     fallen: [],
     aspirants: (setup.aspirants ?? []).map((x) => ({ ...x, traits: [...x.traits], request: { ...x.request } })),
+    gone: [...(setup.gone ?? [])],
     aspirantIn: 0,
     // Mixed with the hour and who already waits, so a loaded game doesn't roll the same newcomers again.
     aspRng: makeRng((setup.seed ^ 0x5a17a5 ^ Math.imul(Math.floor(setup.clock ?? 0), 0x9e3779b1) ^ Math.imul(setup.aspirants?.length ?? 0, 0x85ebca6b)) >>> 0),
@@ -254,7 +258,7 @@ export function spawnWave(b: Battle, events: SimEvent[], opts: { extra?: number;
 
 function act(b: Battle, a: Adventurer, events: SimEvent[]): void {
   const s = statsOf(a);
-  const skill = WEAPONS[a.weapon].skill;
+  const skill = skillOf(a, WEAPONS[a.weapon].skill);
   if (a.charge >= skill.charge) {
     const fx = skill.effect;
     if (fx.kind === 'mend') {
@@ -333,7 +337,7 @@ function foeAct(b: Battle, f: Foe, events: SimEvent[]): void {
 }
 
 function guardMult(a: Adventurer): number {
-  const fx = WEAPONS[a.weapon].skill.effect;
+  const fx = skillOf(a, WEAPONS[a.weapon].skill).effect;
   return fx.kind === 'guard' ? fx.defMult : 1;
 }
 
@@ -373,8 +377,9 @@ export function foeName(f: Foe): string {
 export function die(b: Battle, a: Adventurer, killedBy: string, events: SimEvent[]): void {
   a.alive = false;
   a.hp = 0;
-  b.fallen.push({ name: a.name, level: a.level, floor: b.floor, killedBy });
+  b.fallen.push({ name: a.name, level: a.level, floor: b.floor, killedBy, ...(a.unique !== undefined ? { unique: a.unique } : {}) });
   events.push({ type: 'death', who: a.id, killedBy });
+  if (a.unique !== undefined) b.gone.push(a.unique);
   aspirantsDeath(b, a.name, events);
   if (a.isPlayer || !b.party.some((p) => p.alive)) {
     b.outcome = 'gameOver';

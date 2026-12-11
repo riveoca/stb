@@ -472,9 +472,17 @@ function AspirantsPanel({ game, onClose }: { game: Snapshot; onClose: () => void
           return (
             <div key={x.id} style={{ padding: '2px 0', borderTop: `1px solid ${INK.k5}` }}>
               <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
-                <span style={{ color: INK.goldHi }}>{x.name}</span>
+                <span style={{ color: INK.goldHi }}>
+                  {x.name}
+                  {x.epithet !== null && <span style={{ color: INK.gold }}>, {x.epithet}</span>}
+                </span>
+                {x.epithet !== null && (
+                  <span title="Personaje único: solo hay uno, siempre igual; si muere, no vuelve" style={{ padding: '0 3px', background: '#4f2b22', boxShadow: 'inset 0 0 0 1px #a96628', color: INK.goldHi }}>
+                    único
+                  </span>
+                )}
                 <span style={{ color: INK.k6 }}>
-                  {WEAPON_LABEL[x.weapon] ?? x.weapon} · nivel {x.level} · {x.mood}
+                  {WEAPON_LABEL[x.weapon] ?? x.weapon} · nivel {x.level} · {x.mood} · {x.skill}
                 </span>
                 <span style={{ flex: 1 }} />
                 <span style={{ color: x.patienceShare < 0.25 ? RISK_TONE.alto : INK.k6 }} title="Paciencia: cuando se acaba, se marcha">

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
 import { requestMet, requestProgress } from '@/sim/aspirants';
+import { skillOf, UNIQUES, type UniqueKey } from '@/data/heroes';
+import { WEAPONS } from '@/data/weapons';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
 import { choose, setMode, wait } from '@/sim/decisions';
 import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
@@ -41,6 +43,12 @@ export interface AspirantLine {
   id: string;
   name: string;
   weapon: string;
+  /** Their sheet (a generic's variant, a unique's drawing). */
+  look?: string;
+  /** A unique's epithet ("el Cazador de Sombras"); null for a generic. */
+  epithet: string | null;
+  /** The skill they bring. */
+  skill: string;
   level: number;
   mood: string;
   story: string;
@@ -181,6 +189,7 @@ export class Session {
         rested: false,
         clock: saved.clock,
         aspirants: saved.aspirants ?? [],
+        gone: goneUniques(saved.monument),
       });
       this.noticeLeft = NOTICE_MS;
       useGame.setState({ notice: `Partida cargada: piso ${saved.floor}.` });
@@ -269,7 +278,7 @@ export class Session {
     const names = new Set(back.map((a) => a.name));
     useGame.setState({ monument: monument.filter((f) => !names.has(f.name)) });
     b.fallen = [];
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants });
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone });
     this.noticeLeft = NOTICE_MS;
     useGame.setState({ notice: `Trampa: vuelven ${back.map((a) => a.name).join(' y ')}.` });
     this.publish(null);
@@ -369,7 +378,7 @@ export class Session {
     // Every outing starts in town (the inn, the market) and then heads for the fields.
     // Those waiting at the rest spot go on waiting (a game over sends them off).
     const aspirants = b.outcome === 'gameOver' ? [] : b.aspirants;
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock, aspirants });
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock, aspirants, gone: b.outcome === 'gameOver' ? [] : b.gone });
     this.publish(null);
     this.save();
   }
@@ -398,6 +407,9 @@ export class Session {
           id: x.id,
           name: x.name,
           weapon: x.weapon,
+          ...(x.look !== undefined ? { look: x.look } : {}),
+          epithet: x.unique !== undefined ? UNIQUES[x.unique].epithet : null,
+          skill: skillOf(x, WEAPONS[x.weapon].skill).name,
           level: x.level,
           mood: x.mood,
           story: x.story,
@@ -418,6 +430,11 @@ export class Session {
       })),
     });
   }
+}
+
+/** Uniques already fallen in this run (they never come back). */
+function goneUniques(monument: Fallen[]): UniqueKey[] {
+  return monument.flatMap((f) => (f.unique !== undefined ? [f.unique] : []));
 }
 
 /** A line for the world changing: leaving town, nightfall, dawn. */

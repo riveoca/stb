@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Personajes genéricos y únicos: los genéricos aparecen con una variante de aspecto (seis colores del paladín) y
+  una de las dos habilidades de su arma; los únicos, como Jin-Woo, el Cazador de Sombras, tienen aspecto, carácter,
+  habilidad e historia fijos, solo hay uno y si muere no vuelve.
+
 ## [1.6.1] - 2026-12-11
 
 ### Corregido

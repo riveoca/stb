@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '@/sim/battle';
 import { choose } from '@/sim/decisions';
-import { arrive, aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, requestMet, tickAspirants, MAX_ASPIRANTS, ARRIVAL_EVERY_MS } from '@/sim/aspirants';
+import { arrive, arriveUnique, aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, requestMet, tickAspirants, MAX_ASPIRANTS, ARRIVAL_EVERY_MS } from '@/sim/aspirants';
 import { startingParty } from '@/sim/party';
+import { ALT_SKILLS, LOOKS, skillOf, UNIQUES } from '@/data/heroes';
+import { WEAPONS } from '@/data/weapons';
 import type { Aspirant, Battle, Foe, SimEvent } from '@/sim/types';
 
 // Aspirants at the rest spot (src/sim/aspirants.ts, docs/DISENO.md §4b-bis).
@@ -173,5 +175,54 @@ describe('loading a game', () => {
     const second = arrive(again, []);
     expect(second.id).not.toBe(first.id);
     expect(second.name).not.toBe(first.name);
+  });
+});
+
+describe('generic and unique characters', () => {
+  it('generics come in the looks and skills of their weapon, and differ from one another', () => {
+    const b = roomy(21);
+    const looks = new Set<string>();
+    const skills = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      b.aspirants = [];
+      const x = arrive(b, []);
+      if (x.unique !== undefined) continue;
+      expect(LOOKS[x.weapon]).toContain(x.look);
+      expect([WEAPONS[x.weapon].skill.key, ALT_SKILLS[x.weapon].key]).toContain(x.skill);
+      looks.add(x.look ?? '');
+      skills.add(x.skill ?? '');
+    }
+    expect(looks.size).toBeGreaterThan(3);
+    expect(skills.size).toBeGreaterThan(3);
+  });
+
+  it('a unique is always the same, and joins with their own skill', () => {
+    const b = roomy();
+    const u = UNIQUES.cazador;
+    const x = arriveUnique(b, u, []);
+    expect([x.name, x.look, x.weapon, x.mood, x.request.text]).toEqual([u.name, u.sprite, u.weapon, u.mood, u.request.text]);
+    x.request.done = x.request.need;
+    tickAspirants(b, []);
+    choose(b, 'join');
+    const a = b.party.find((y) => y.unique === 'cazador');
+    expect(a).toBeDefined();
+    expect(skillOf(a!, WEAPONS[a!.weapon].skill).key).toBe(u.skill.key);
+  });
+
+  it('only one of each unique: never twice, and the dead never come back', () => {
+    const b = roomy(5);
+    b.party.forEach((a) => (a.level = 40));
+    arriveUnique(b, UNIQUES.cazador, []);
+    for (let i = 0; i < 200; i++) {
+      if (b.aspirants.length >= 3) b.aspirants = b.aspirants.filter((y) => y.unique !== undefined);
+      arrive(b, []);
+    }
+    expect(b.aspirants.filter((y) => y.unique === 'cazador')).toHaveLength(1);
+    const later = createBattle({ seed: 5, floor: 2, party: startingParty().slice(0, 3), setting: 'ciudad', gone: ['cazador'] });
+    later.party.forEach((a) => (a.level = 40));
+    for (let i = 0; i < 200; i++) {
+      later.aspirants = [];
+      expect(arrive(later, []).unique).toBeUndefined();
+    }
   });
 });
