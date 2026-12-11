@@ -2,12 +2,13 @@
 
 **Español** · [English](README.en.md)
 
+[![Versión](https://img.shields.io/github/v/release/riveoca/stb?label=versión)](https://github.com/riveoca/stb/releases)
 [![CI](https://github.com/riveoca/stb/actions/workflows/ci.yml/badge.svg)](https://github.com/riveoca/stb/actions/workflows/ci.yml)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![PixiJS](https://img.shields.io/badge/PixiJS-8-E72264)
 ![Linux](https://img.shields.io/badge/Linux-GNOME-FCC624?logo=linux&logoColor=black)
-[![Licencia: PolyForm Noncommercial](https://img.shields.io/badge/Licencia-PolyForm%20Noncommercial-blue.svg)](LICENSE.md)
+[![Licencia: PolyForm Noncommercial](https://img.shields.io/badge/Licencia-PolyForm%20Noncommercial-blue.svg)](LICENSE)
 
 Juego idle de rol que vive en la **barra de tareas**. Un grupo de aventureros sube, piso a piso, una torre
 flotante de 100 pisos mientras tú trabajas: pelean solos, y cuando hay que decidir algo te lo preguntan.
@@ -36,7 +37,19 @@ flotante de 100 pisos mientras tú trabajas: pelean solos, y cuando hay que deci
   propios y día y noche.
 - **Partida guardada** sola mientras juegas.
 
-## Requisitos
+## Instalación
+
+Descarga el instalador de la última versión en [Releases](https://github.com/riveoca/stb/releases).
+
+**Linux (Ubuntu, Debian y derivadas):**
+
+```bash
+sudo apt install ./STB_1.18.0_amd64.deb
+```
+
+Probado en Ubuntu 24.04 con GNOME. Por ahora solo hay versión para Linux.
+
+## Requisitos para desarrollar
 
 - Linux con GNOME (probado en Ubuntu 24.04). La ventana superpuesta usa X11/XWayland.
 - [Node.js](https://nodejs.org) 22 y [Rust](https://rustup.rs) estable.
@@ -80,9 +93,17 @@ reglas para que el grupo sea coherente, está en [docs/ARTE.md](docs/ARTE.md).
 ## Versiones
 
 [Versionado Semántico](https://semver.org/lang/es/) y [commits convencionales](https://www.conventionalcommits.org/es/v1.0.0/).
-Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
+Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md). Para publicar una versión:
+
+```bash
+scripts/release.sh X.Y.Z
+git push --follow-tags
+```
+
+El script cambia la versión en todos los archivos, cierra el CHANGELOG, hace el commit y la etiqueta; al subirla,
+GitHub Actions compila el `.deb` y crea la Release.
 
 ## Licencia
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): uso personal y no comercial. Parte del arte provisional viene de
+[PolyForm Noncommercial 1.0.0](LICENSE): uso personal y no comercial. Parte del arte provisional viene de
 Taskbar Legion bajo la misma licencia (ver [CREDITOS.md](CREDITOS.md)).

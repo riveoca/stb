@@ -2,12 +2,13 @@
 
 [Español](README.md) · **English**
 
+[![Version](https://img.shields.io/github/v/release/riveoca/stb?label=version)](https://github.com/riveoca/stb/releases)
 [![CI](https://github.com/riveoca/stb/actions/workflows/ci.yml/badge.svg)](https://github.com/riveoca/stb/actions/workflows/ci.yml)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![PixiJS](https://img.shields.io/badge/PixiJS-8-E72264)
 ![Linux](https://img.shields.io/badge/Linux-GNOME-FCC624?logo=linux&logoColor=black)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue.svg)](LICENSE.md)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue.svg)](LICENSE)
 
 An idle RPG that lives in your **taskbar**. A party of adventurers climbs a floating 100-floor tower, one floor at a
 time, while you work: they fight on their own, and ask you when there is something to decide.
@@ -35,7 +36,19 @@ time, while you work: they fight on their own, and ask you when there is somethi
   monsters and day and night.
 - **Saves** on its own while you play.
 
-## Requirements
+## Installation
+
+Download the installer for the latest version from [Releases](https://github.com/riveoca/stb/releases).
+
+**Linux (Ubuntu, Debian and derivatives):**
+
+```bash
+sudo apt install ./STB_1.18.0_amd64.deb
+```
+
+Tested on Ubuntu 24.04 with GNOME. Linux only for now.
+
+## Requirements for development
 
 - Linux with GNOME (tested on Ubuntu 24.04). The overlay window uses X11/XWayland.
 - [Node.js](https://nodejs.org) 22 and stable [Rust](https://rustup.rs).
@@ -79,9 +92,17 @@ that keep the party consistent, is in [docs/ARTE.md](docs/ARTE.md).
 ## Versions
 
 [Semantic Versioning](https://semver.org) and [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/).
-Each version's changes are in the [CHANGELOG](CHANGELOG.md).
+Each version's changes are in the [CHANGELOG](CHANGELOG.md). To publish a version:
+
+```bash
+scripts/release.sh X.Y.Z
+git push --follow-tags
+```
+
+The script sets the version in every file, closes the CHANGELOG, commits and tags; once the tag is pushed, GitHub
+Actions builds the `.deb` and creates the Release.
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): personal, non-commercial use. Some placeholder art comes from Taskbar
+[PolyForm Noncommercial 1.0.0](LICENSE): personal, non-commercial use. Some placeholder art comes from Taskbar
 Legion under the same license (see [CREDITOS.md](CREDITOS.md)).
