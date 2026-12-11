@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.14.0] - 2026-12-11
+
 ### Añadido
 
 - Datos minimizados con «+ datos», que abre encima del descanso todos los datos con su nombre, cordura incluida.
@@ -173,4 +175,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.11.1]: https://github.com/riveoca/stb/compare/v1.11.0...v1.11.1
 [1.12.0]: https://github.com/riveoca/stb/compare/v1.11.1...v1.12.0
 [1.13.0]: https://github.com/riveoca/stb/compare/v1.12.0...v1.13.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.13.0...HEAD
+[1.14.0]: https://github.com/riveoca/stb/compare/v1.13.0...v1.14.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.14.0...HEAD
