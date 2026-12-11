@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.11.0] - 2026-12-11
+
 ### Añadido
 
 - Materiales de fantasía: mithril, adamantita, oricalco, hierro estelar y colmillo de dragón en la hoja; madera
@@ -138,4 +140,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.8.0]: https://github.com/riveoca/stb/compare/v1.7.0...v1.8.0
 [1.9.0]: https://github.com/riveoca/stb/compare/v1.8.0...v1.9.0
 [1.10.0]: https://github.com/riveoca/stb/compare/v1.9.0...v1.10.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.10.0...HEAD
+[1.11.0]: https://github.com/riveoca/stb/compare/v1.10.0...v1.11.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.11.0...HEAD
