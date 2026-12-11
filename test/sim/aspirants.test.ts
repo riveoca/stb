@@ -3,7 +3,8 @@ import { createBattle, step } from '@/sim/battle';
 import { choose } from '@/sim/decisions';
 import { arrive, arriveUnique, aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, requestMet, tickAspirants, MAX_ASPIRANTS, ARRIVAL_EVERY_MS } from '@/sim/aspirants';
 import { startingParty } from '@/sim/party';
-import { ALT_SKILLS, LOOKS, skillOf, UNIQUES } from '@/data/heroes';
+import { ALT_SKILLS, lookName, LOOKS, skillOf, UNIQUES } from '@/data/heroes';
+import figs from '@/assets/figs/figs.json';
 import { WEAPONS } from '@/data/weapons';
 import type { Aspirant, Battle, Foe, SimEvent } from '@/sim/types';
 
@@ -179,6 +180,15 @@ describe('loading a game', () => {
 });
 
 describe('generic and unique characters', () => {
+  it('every look has its sheet, and every variant a name', () => {
+    for (const [weapon, looks] of Object.entries(LOOKS)) {
+      for (const look of looks) expect(figs, `${weapon}: ${look}`).toHaveProperty(look);
+      for (const look of looks.slice(1)) expect(lookName(look), look).not.toBe('');
+    }
+    expect(lookName('hero_daggers_fuego')).toBe('de fuego');
+    expect(figs).toHaveProperty(UNIQUES.cazador.sprite);
+  });
+
   it('generics come in the looks and skills of their weapon, and differ from one another', () => {
     const b = roomy(21);
     const looks = new Set<string>();

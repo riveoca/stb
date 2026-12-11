@@ -39,7 +39,7 @@ para guardar una vista previa ampliada (`python3 tools/pixel/props.py vista.png`
 | `kit.py` | Dibujar en código con las reglas: escalas de color (`RAMP`), contornos, `check` (dice qué se sale de la paleta) |
 | `grid.py` | Dibujar a mano como cuadrículas de texto, una letra por color de la paleta |
 | `pixellab_import.py` | Los héroes de PixelLab a hojas del juego: misma altura en todas las animaciones, pies fijos, sin efectos. `--lineup` compara el grupo (`ref/estilo/grupo.png`) |
-| `pack_heroes.py` | Los héroes del pack de ChatGPT animados como marionetas (brazo, piernas, cuerpo), con un ataque por clase y sus efectos. Salta los que ya vienen de PixelLab |
+| `pack_heroes.py` | Los héroes del pack de ChatGPT animados como marionetas (brazo, piernas, cuerpo), con un ataque por clase y sus efectos, y cada uno con el arma en sus materiales y efectos (`WEAPON_LOOKS`). Salta los que ya vienen de PixelLab |
 | `recolor.py` | Variantes de color de un héroe (pelo y armadura), sin gastar generaciones |
 | `variants.py` | Las variantes de los héroes genéricos para el juego: una hoja por variante, a partir de la hoja ya montada (`LOOKS` en `src/data/heroes.ts`) |
 | `npcs.py` | Los vecinos del pueblo, dibujados píxel a píxel con `grid.py` |

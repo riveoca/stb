@@ -194,8 +194,9 @@ con su **historia**, su **petición** y su **paciencia**. Caben hasta tres a la 
 Quien puede unirse al grupo es de dos clases:
 
 - **Genéricos.** Cualquier aventurero de un arma. Hay muchos y cada uno es distinto: al aparecer se sortea su
-  **aspecto** (una de las variantes de color del arma, `LOOKS` en `src/data/heroes.ts`, hechas con
-  `tools/pixel/variants.py`), su **habilidad** (una de las dos del arma: la de `weapons.ts` o la de `ALT_SKILLS`),
+  **aspecto** (una de las variantes del arma, `LOOKS` en `src/data/heroes.ts`: en el paladín, sus colores de pelo y
+  armadura, hechos con `tools/pixel/variants.py`; en los demás, el **arma** de otro material —oro, obsidiana,
+  cristal— o con un efecto —fuego, hielo, sangre, veneno—, hechos con `tools/pixel/pack_heroes.py`), su **habilidad** (una de las dos del arma: la de `weapons.ts` o la de `ALT_SKILLS`),
   su carácter, su rasgo, su historia y su petición. Cada combinación es una persona distinta.
 - **Únicos.** Una persona concreta, construida a partir de un personaje que nos gusta (el primero, Jin-Woo, el
   Cazador de Sombras). Solo hay uno: su aspecto, carácter, habilidad propia, historia y petición son fijos. Nunca

@@ -36,6 +36,7 @@ HEIGHT = 42  # px from the top of the head to the soles, in the strip
 #           'cast' staff
 #   shield  (bash) polygon of the shield, a piece of its own; shield_hole the box behind it filled in when it moves
 #   gem     (cast) the staff's crystal, where the spell lights up
+#   blade2  a second blade held by the body (box), recoloured with the weapon's look
 RIGS = {
     'hero_sword': dict(src='swordsman', flip=False, swing='combo',
                        arm=[(0, 158), (40, 112), (48, 106), (58, 100), (66, 108), (62, 128), (50, 132), (14, 172), (0, 172)],
@@ -45,7 +46,7 @@ RIGS = {
                         shield_hole=(90, 76, 112, 140),
                         arm=[(0, 164), (0, 176), (12, 176), (52, 134), (62, 118), (62, 98), (48, 94), (36, 104), (34, 126)],
                         pivot=(54, 100), torso=(46, 84, 100, 150), leg_y=150, cx=82, lx=44, rx=118),
-    'hero_rapier': dict(src='ninja', flip=False, swing='dash',
+    'hero_rapier': dict(src='ninja', flip=False, swing='dash', blade2=(108, 112, 142, 148),
                         arm=[(0, 150), (0, 168), (12, 168), (48, 130), (58, 114), (58, 96), (44, 96), (32, 108), (28, 124)],
                         pivot=(52, 100), torso=(50, 86, 108, 150), leg_y=150, cx=80, lx=48, rx=106),
     'hero_daggers': dict(src='assassin', flip=False, swing='flurry',
@@ -149,6 +150,7 @@ class Puppet:
             torso = (fx(torso[2]), torso[1], fx(torso[0]), torso[3])
             lx, rx, cx = fx(rx), fx(lx), fx(cx)
         self.size = (W, H)
+        self.offset = (PX, PY)
         if 'shield' in rig:
             sm = mask_poly(im.size, [mv(q) for q in rig['shield']])
             self.shield = masked(im, sm)
@@ -214,6 +216,77 @@ class Puppet:
             dx = round(W / 2 - (bb[0] + bb[2]) / 2) * min(1.0, tilt / 80) if bb else 0
             out = shift(out, (dx, self.feet + 1 - bb[3])) if bb else out
         return out
+
+
+# The weapon's materials and effects (docs/DISENO.md §4b-ter): each a ramp, darkest to lightest, laid over the
+# blade (or the staff's head) by lightness, so the shading stays as drawn. The base drawing is plain steel.
+WEAPON_LOOKS = {
+    'oro': ['#7d4526', '#a96628', '#d08f34', '#ebb94f', '#f8dc84', '#fff4c6'],
+    'obsidiana': ['#0b0d17', '#151a2b', '#1c1830', '#2a1f3d', '#45294f', '#673d94'],
+    'cristal': ['#213268', '#2e4a88', '#3f68a6', '#5a8bc2', '#82b0da', '#b4d4ee'],
+    'fuego': ['#8f2433', '#dc5f48', '#f08a62', '#ebb94f', '#f8dc84', '#fff4c6'],
+    'hielo': ['#3f68a6', '#5a8bc2', '#82b0da', '#b4d4ee', '#d9f1e3', '#f8f2e4'],
+    'sangre': ['#3d1427', '#63192e', '#8f2433', '#bb3a3a', '#dc5f48'],
+    'veneno': ['#1d3f33', '#2a573b', '#3f7343', '#5e8f4b', '#86ab5a', '#b3c873'],
+}
+
+
+def weapon_pixels(p: 'Puppet', rig: dict) -> list[tuple[int, int]]:
+    """The weapon in the arm piece: what lies past the hand (not skin); for a staff, its head around the crystal."""
+    import colorsys
+    px = p.arm.load()
+    W, H = p.arm.size
+    out = []
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a < 100:
+                continue
+            if 'gem' in rig:
+                if math.hypot(x - p.gem[0], y - p.gem[1]) > p.reach * 0.3:
+                    continue
+            elif math.hypot(x - p.pivot[0], y - p.pivot[1]) <= p.reach * 0.42:
+                continue
+            h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if h <= 0.12 and 0.15 < s_ < 0.6 and v > 0.55:  # skin
+                continue
+            out.append((x, y))
+    return out
+
+
+def with_weapon(p: 'Puppet', rig: dict, ramp: list[str]) -> 'Puppet':
+    """A copy of the puppet whose weapon is made of `ramp` (see WEAPON_LOOKS)."""
+    import copy
+    q = copy.copy(p)
+    q.arm = p.arm.copy()
+    px = q.arm.load()
+    pts = weapon_pixels(p, rig)
+    lum = {pt: 0.3 * px[pt][0] + 0.59 * px[pt][1] + 0.11 * px[pt][2] for pt in pts}
+    lo, hi = min(lum.values()), max(lum.values())
+    cols = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in ramp]
+    for pt in pts:
+        t = (lum[pt] - lo) / max(1.0, hi - lo)
+        px[pt] = cols[min(len(cols) - 1, int(t * len(cols)))] + (px[pt][3],)
+    if 'blade2' in rig:
+        # the other hand's blade: the steel greys in its box (the hilt's browns and the skin stay)
+        import colorsys
+        q.upper = p.upper.copy()
+        up = q.upper.load()
+        x0, y0, x1, y1 = rig['blade2']
+        ox, oy = p.offset
+        steel = []
+        for y in range(y0 + oy, y1 + oy):
+            for x in range(x0 + ox, x1 + ox):
+                r, g, b, a = up[x, y]
+                if a > 100 and colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[1] < 0.3 and (r + g + b) / 3 > 70:
+                    steel.append((x, y))
+        if steel:
+            l2 = {pt: 0.3 * up[pt][0] + 0.59 * up[pt][1] + 0.11 * up[pt][2] for pt in steel}
+            lo2, hi2 = min(l2.values()), max(l2.values())
+            for pt in steel:
+                t = (l2[pt] - lo2) / max(1.0, hi2 - lo2)
+                up[pt] = cols[min(len(cols) - 1, int(t * len(cols)))] + (up[pt][3],)
+    return q
 
 
 def shift(im: Image.Image, d: tuple[float, float]) -> Image.Image:
@@ -516,11 +589,16 @@ def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     sheets = []
     from pixellab_import import HEROES as DRAWN
+    jobs = []
     for name, rig in RIGS.items():
         if name in DRAWN:  # this hero comes from PixelLab now (pixellab_import.py)
             continue
-        p = Puppet(rig)
-        shut = Puppet(rig, shut=True)
+        base, base_shut = Puppet(rig), Puppet(rig, shut=True)
+        jobs.append((name, rig, base, base_shut))
+        # the generic looks: the same hero with the weapon in another material or effect (data/heroes LOOKS)
+        for look, ramp in WEAPON_LOOKS.items():
+            jobs.append((f'{name}_{look}', rig, with_weapon(base, rig, ramp), with_weapon(base_shut, rig, ramp)))
+    for name, rig, p, shut in jobs:
         scale = HEIGHT / (p.feet - p.top)
         root_x = p.size[0] / 2
         an = anims(p, rig['swing'], shut)

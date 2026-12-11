@@ -482,7 +482,8 @@ function AspirantsPanel({ game, onClose }: { game: Snapshot; onClose: () => void
                   </span>
                 )}
                 <span style={{ color: INK.k6 }}>
-                  {WEAPON_LABEL[x.weapon] ?? x.weapon} · nivel {x.level} · {x.mood} · {x.skill}
+                  {WEAPON_LABEL[x.weapon] ?? x.weapon}
+                  {x.lookName !== '' ? ` ${x.lookName}` : ''} · nivel {x.level} · {x.mood} · {x.skill}
                 </span>
                 <span style={{ flex: 1 }} />
                 <span style={{ color: x.patienceShare < 0.25 ? RISK_TONE.alto : INK.k6 }} title="Paciencia: cuando se acaba, se marcha">

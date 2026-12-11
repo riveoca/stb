@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Variantes de arma en los héroes genéricos: hoja de oro, obsidiana o cristal, o encantada con fuego, hielo,
+  sangre o veneno.
+
 ## [1.8.0] - 2026-12-11
 
 ### Añadido

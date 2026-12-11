@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
 import { requestMet, requestProgress } from '@/sim/aspirants';
 import { levels, MAX_FOOD, START_MORALE } from '@/sim/survival';
-import { skillOf, UNIQUES, type UniqueKey } from '@/data/heroes';
+import { lookName, skillOf, UNIQUES, type UniqueKey } from '@/data/heroes';
 import { WEAPONS } from '@/data/weapons';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
 import { choose, setMode, wait } from '@/sim/decisions';
@@ -46,6 +46,8 @@ export interface AspirantLine {
   weapon: string;
   /** Their sheet (a generic's variant, a unique's drawing). */
   look?: string;
+  /** How their look is said ("de fuego", "armadura roja"; '' for a base look or a unique). */
+  lookName: string;
   /** A unique's epithet ("el Cazador de Sombras"); null for a generic. */
   epithet: string | null;
   /** The skill they bring. */
@@ -429,6 +431,7 @@ export class Session {
           name: x.name,
           weapon: x.weapon,
           ...(x.look !== undefined ? { look: x.look } : {}),
+          lookName: x.unique !== undefined ? '' : lookName(x.look),
           epithet: x.unique !== undefined ? UNIQUES[x.unique].epithet : null,
           skill: skillOf(x, WEAPONS[x.weapon].skill).name,
           level: x.level,
