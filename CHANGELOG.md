@@ -7,6 +7,15 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Una sola guía de arte en `docs/ARTE.md` y lo común de las hojas de sprites en `sheet.py`.
+
+### Corregido
+
+- La paleta de los sprites da el mismo color sin importar el orden en que se generan los héroes: regenerar uno ya
+  no cambia el sombreado de los demás.
+
 ## [1.0.0] - 2026-12-09
 
 ### Añadido

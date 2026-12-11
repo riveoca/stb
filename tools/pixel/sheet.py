@@ -43,9 +43,11 @@ _cache: dict[tuple[int, int, int], tuple[int, int, int]] = {}
 
 
 def nearest(c):
+    """Looked up by 4-step bins of RGB, judged on the bin's middle colour, so the answer never depends on which
+    colour of the bin came first (it did: regenerating one hero changed the others' shading)."""
     k = (c[0] // 4, c[1] // 4, c[2] // 4)
     if k not in _cache:
-        L = lab(c)
+        L = lab((k[0] * 4 + 2, k[1] * 4 + 2, k[2] * 4 + 2))
         _cache[k] = min(PALLAB, key=lambda q: (q[1][0] - L[0]) ** 2 + (q[1][1] - L[1]) ** 2 + (q[1][2] - L[2]) ** 2)[0]
     return _cache[k]
 
