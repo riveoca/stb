@@ -7,6 +7,14 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Datos minimizados con «+ datos», que abre encima del descanso todos los datos con su nombre, cordura incluida.
+
+### Cambiado
+
+- El descanso queda pegado a los datos, a la izquierda, y caben hasta 8 aspirantes.
+
 ## [1.13.0] - 2026-12-11
 
 ### Añadido

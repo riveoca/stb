@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStrip } from '@/game/Strip';
 import { answer, goBack, useGame, type Snapshot } from '@/game/session';
-import { Actions, EXPAND_ICON, HUD_CSS, INK, PLATE, Readings, RISK_TONE, SHRINK_ICON } from '@/ui/hud';
+import { Actions, Details, EXPAND_ICON, HUD_CSS, INK, PLATE, Readings, RISK_TONE, SHRINK_ICON } from '@/ui/hud';
 import type { Decision } from '@/sim/types';
 import { ART_H, ART_W, COMPACT, FULL } from '@/game/layout';
 import { isTauri } from '@/platform/tauri';
 import biomesJson from '@/assets/backdrops/biomes.json';
 import { REST_NAME, REST_PLACE, type Scene } from '@/data/biomes';
 import { setCompactView, useCompactView } from '@/platform/viewMode';
-import { RestSpot, restSpotWidth } from '@/ui/RestSpot';
+import { RestSpot } from '@/ui/RestSpot';
 
 // The two views of docs/DISENO.md §8, both drawn from the window's top-left (see game/layout.ts):
 // - compact: the fight band, framed like the Ubuntu Dock; a click opens the full view;
@@ -241,8 +241,8 @@ export function App(): React.JSX.Element {
                 pointerEvents: 'none',
               }}
             />
-            {/* The rest spot ("la ciudad"): the campfire and the aspirants, at the left side's end by the dock. */}
-            <div style={{ position: 'absolute', left: FRAME + side - restSpotWidth(game.aspirants.length), top: 0, height: COMPACT.height }}>
+            {/* The rest spot ("la ciudad"): the campfire and the aspirants, right after the readings, to the left. */}
+            <div style={{ position: 'absolute', left: FRAME + REST_AT, top: 0, height: COMPACT.height }}>
               <RestSpot aspirants={game.aspirants} kind={REST_PLACE[game.scene]} onOpen={openAspirants} />
             </div>
             <div
@@ -278,11 +278,29 @@ export function App(): React.JSX.Element {
 }
 
 /** Compact, left side, nothing to decide: how things stand (signs), then what the last answer did or the actions. */
+/** Where the compact bar's rest spot starts: just past the minimised readings and the buttons under them. */
+const REST_AT = 172;
+
 function CompactInfo({ game, onMap, onAspirants }: { game: Snapshot; onMap: () => void; onAspirants: () => void }): React.JSX.Element {
+  const [open, setOpen] = useState(false);
   return (
     <div className="stb-hud" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {open && (
+        // the details, over the rest spot; a click anywhere on them closes them
+        <div
+          onClick={() => setOpen(false)}
+          title="Cerrar"
+          style={{ position: 'absolute', inset: 0, zIndex: 5, display: 'flex', alignItems: 'center', gap: 6, padding: '0 4px', background: 'rgba(20, 16, 28, 0.92)', boxShadow: `inset 0 0 0 1px ${INK.k5}`, cursor: 'pointer' }}
+        >
+          <Details game={game} />
+          <span style={{ marginLeft: 'auto', font: "20px/16px 'Jersey 10'", color: INK.k6 }}>✕</span>
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', overflow: 'hidden', height: 18 }}>
         <Readings game={game} potions={false} tight />
+        <button type="button" className="stb-key small" title="Ver todos los datos del grupo" onClick={() => setOpen(true)} style={{ padding: '0 3px', fontSize: 16 }}>
+          + datos
+        </button>
         {game.mods.map((m) => (
           <span key={m.label} title={`${m.label}: ${m.waves} oleadas más`} style={modChip}>
             {m.label} {m.waves}

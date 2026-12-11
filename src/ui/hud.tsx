@@ -161,15 +161,8 @@ function Survival({ game, tight }: { game: Snapshot; tight: boolean }): React.JS
   );
 }
 
-/** Big numbers short: 950, 12,4k, 70k, 1,2M. */
-function short(n: number): string {
-  if (n < 10_000) return String(n);
-  if (n < 1_000_000) return `${n < 100_000 ? (n / 1000).toFixed(1).replace('.', ',').replace(',0', '') : Math.floor(n / 1000)}k`;
-  return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')}M`;
-}
-
-/** `tight`: the compact bar's short form: floor, life and gold; the hour only in town (its countdown); survival and
- *  risk only when something is wrong, in words. */
+/** `tight`: the compact bar's minimised form: the floor, the party's face, town's countdown, and the risk only when
+ *  it is high. Everything else is in `Details`, opened with a button. */
 export function Readings({ game, potions = true, tight = false }: { game: Snapshot; potions?: boolean; tight?: boolean }): React.JSX.Element {
   const alive = game.party.filter((p) => p.alive);
   const hp = alive.reduce((n, p) => n + p.hp, 0);
@@ -192,6 +185,7 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
         title={`${game.night ? 'Noche: los monstruos pegan más fuerte y hay más élites.' : 'Día.'} ${town ? 'En la ciudad no hay monstruos; el grupo sale al campo cuando acaba la cuenta.' : 'En el campo.'}`}
       />
       )}
+      {!tight && (
       <Stat
         icon={iHeart}
         value={`${life}%`}
@@ -199,6 +193,7 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
         sub={alive.length < game.party.length ? `${alive.length}/${game.party.length}` : undefined}
         title={`Vida del grupo: ${hp} de ${maxHp}. En pie: ${alive.length} de ${game.party.length}.`}
       />
+      )}
       <Survival game={game} tight={tight} />
       {!tight && (
         <>
@@ -206,13 +201,56 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
           <Stat icon={iSkull} value={zone} color={INK.k8} title={`Nivel de los monstruos de este piso: ${zone}`} />
         </>
       )}
-      <Stat icon={iGold} value={tight ? short(game.gold) : game.gold} color={INK.goldHi} title={`Oro: ${game.gold}`} />
+      {!tight && <Stat icon={iGold} value={game.gold} color={INK.goldHi} title={`Oro: ${game.gold}`} />}
       {potions && <Stat icon={iPotion} value={game.potions} title="Pociones: cada una cura a quien más lo necesita" />}
       {/* compact: the risk only when it is worth a look */}
       {(!tight || game.risk === 'alto' || game.risk === 'mortal') && (
         <Stat icon={iSword} value={tight ? `riesgo ${game.risk}` : game.risk} color={RISK_TONE[game.risk]} title={`Riesgo de la pelea: ${game.risk}. Nivel medio del grupo ${level}, monstruos del piso ${zone}.`} />
       )}
     </>
+  );
+}
+
+/** One labelled reading for the details: sign, word and value. */
+function Labelled({ icon, label, value, color, title }: { icon: string; label: string; value: React.ReactNode; color?: string; title: string }): React.JSX.Element {
+  return (
+    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
+      <img src={icon} width={16} height={16} alt="" />
+      <span style={{ font: "20px/16px 'Jersey 10', monospace", color: INK.k6, textShadow: `1px 1px 0 ${INK.k0}` }}>{label}</span>
+      <span style={{ font: "20px/16px 'Jersey 10', monospace", color: color ?? INK.k9, textShadow: `1px 1px 0 ${INK.k0}` }}>{value}</span>
+    </span>
+  );
+}
+
+/** Everything about the party, with its name, for the compact bar's details (opened over the rest spot). */
+export function Details({ game }: { game: Snapshot }): React.JSX.Element {
+  const alive = game.party.filter((p) => p.alive);
+  const hp = alive.reduce((n, p) => n + p.hp, 0);
+  const maxHp = game.party.reduce((n, p) => n + p.maxHp, 0);
+  const life = Math.round((100 * hp) / Math.max(1, maxHp));
+  const level = game.party.length === 0 ? 1 : Math.round(game.party.reduce((n, p) => n + p.level, 0) / game.party.length);
+  const zone = floorLevel(game.floor);
+  const town = game.setting === 'ciudad';
+  const s = game.survival;
+  const l = s.levels;
+  const sanity = 100 - s.stress;
+  const row = { display: 'flex', alignItems: 'center', gap: 8, height: 18, whiteSpace: 'nowrap' } as const;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={row}>
+        <Labelled icon={iHeart} label="Vida" value={`${life}%${alive.length < game.party.length ? ` (${alive.length}/${game.party.length})` : ''}`} color={life >= 60 ? INK.good : life >= 30 ? INK.gold : INK.bad} title={`Vida del grupo: ${hp} de ${maxHp}.`} />
+        <Labelled icon={iGold} label="Oro" value={game.gold.toLocaleString('es')} color={INK.goldHi} title="Oro" />
+        <Labelled icon={iParty} label="Nivel" value={level} color={level >= zone ? INK.k9 : RISK_TONE.alto} title={`Nivel medio del grupo ${level}; los monstruos de este piso son de nivel ${zone}.`} />
+        <Labelled icon={iSword} label="Riesgo" value={game.risk} color={RISK_TONE[game.risk]} title={`Riesgo de la pelea: ${game.risk}. Nivel medio del grupo ${level}; los monstruos de este piso, ${zone}.`} />
+        <Labelled icon={town ? iTown : game.night ? iMoon : iSun} label="" value={town ? `${game.townLeft}s` : SCENE_NAME[game.scene]} color={town ? INK.sky : INK.k9} title={`${game.night ? 'Noche: los monstruos pegan más fuerte y hay más élites.' : 'Día.'}${town ? ' En la ciudad; el grupo sale al campo cuando acaba la cuenta.' : ''}`} />
+      </div>
+      <div style={row}>
+        <Labelled icon={iFood} label="Comida" value={`${Math.floor(s.food)}/${s.foodMax}`} color={LEVEL_TONE[l.food]} title="Raciones: el grupo come fuera de la ciudad y compra en ella. Sin comida pasan hambre." />
+        <Labelled icon={iMind} label="Cordura" value={`${sanity}%${s.stressWho !== '' && l.mind !== 'bien' ? ` (${s.stressWho})` : ''}`} color={LEVEL_TONE[l.mind]} title="La cordura del más tenso. Baja con muertes, élites, noches y hambre; se recupera en la ciudad. Baja: pegan menos y pueden quedarse paralizados." />
+        <Labelled icon={iRest} label="Fatiga" value={`${s.fatigue}%`} color={LEVEL_TONE[l.rest]} title="La fatiga del más cansado. Sube con cada oleada; se descansa en la ciudad. Alta: más lentos y esquivan menos." />
+        <Labelled icon={iMorale} label="Moral" value={`${s.morale}%`} color={LEVEL_TONE[l.morale]} title="Moral del grupo. Alta: pegan más y vienen más aspirantes." />
+      </div>
+    </div>
   );
 }
 

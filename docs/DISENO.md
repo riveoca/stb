@@ -170,7 +170,7 @@ Cada candidato tiene:
 
 A la **izquierda de la tira** está el **lugar de reposo** de la zona (una fogata con su tienda): el borde de la
 ciudad o el campamento. Ahí aparecen, en reposo, **aspirantes**: aventureros dispuestos a unirse al grupo, cada uno
-con su **historia**, su **petición** y su **paciencia**. Caben hasta cinco a la vez (en la vista ampliada se ven los tres primeros; todos en el panel y en la barra compacta).
+con su **historia**, su **petición** y su **paciencia**. Caben hasta ocho a la vez (en la vista ampliada se ven los tres primeros; todos en el panel y en la barra compacta).
 
 - **Peticiones** (lo que piden para unirse):
   - **Prueba de valía:** matar N monstruos, aguantar N oleadas seguidas sin retirarse, tumbar a un monstruo raro.
