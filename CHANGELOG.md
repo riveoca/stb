@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.15.0] - 2026-12-11
+
 ### Cambiado
 
 - La vista minimizada vuelve a mostrar vida, comida y oro con icono y número.
@@ -182,4 +184,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.12.0]: https://github.com/riveoca/stb/compare/v1.11.1...v1.12.0
 [1.13.0]: https://github.com/riveoca/stb/compare/v1.12.0...v1.13.0
 [1.14.0]: https://github.com/riveoca/stb/compare/v1.13.0...v1.14.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.14.0...HEAD
+[1.15.0]: https://github.com/riveoca/stb/compare/v1.14.0...v1.15.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.15.0...HEAD
