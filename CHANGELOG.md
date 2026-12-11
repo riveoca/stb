@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Con aspirantes esperando, el lado izquierdo es el lugar de descanso de la zona: la ciudad, un pueblo o un
+  campamento. Los aspirantes se ven desaturados y en reposo.
+
 ## [1.5.0] - 2026-12-11
 
 ### Añadido

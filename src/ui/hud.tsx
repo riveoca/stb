@@ -88,7 +88,7 @@ export const HUD_CSS = `
 /** One reading: a sign and a number (the word in the tooltip). */
 export function Stat({ icon, value, color, title, sub }: { icon: string; value: React.ReactNode; color?: string; title: string; sub?: React.ReactNode }): React.JSX.Element {
   return (
-    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
+    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, whiteSpace: 'nowrap' }}>
       <img src={icon} width={16} height={16} alt="" />
       <span style={{ font: "20px/16px 'Jersey 10', monospace", color: color ?? INK.k9, textShadow: `1px 1px 0 ${INK.k0}` }}>{value}</span>
       {sub !== undefined && <span style={{ font: "20px/16px 'Jersey 10', monospace", color: INK.k6, textShadow: `1px 1px 0 ${INK.k0}` }}>{sub}</span>}
@@ -107,7 +107,15 @@ export function Key({ icon, label, title, onClick, gold = false, small = false }
 }
 
 /** Everything the party's state says, as signs: floor, place and hour, life, levels, gold, potions, risk. */
-export function Readings({ game, potions = true }: { game: Snapshot; potions?: boolean }): React.JSX.Element {
+/** Big numbers short: 950, 12,4k, 70k, 1,2M. */
+function short(n: number): string {
+  if (n < 10_000) return String(n);
+  if (n < 1_000_000) return `${n < 100_000 ? (n / 1000).toFixed(1).replace('.', ',').replace(',0', '') : Math.floor(n / 1000)}k`;
+  return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')}M`;
+}
+
+/** `tight`: the compact bar's short form (numbers shortened, the risk as a coloured mark, town's seconds only). */
+export function Readings({ game, potions = true, tight = false }: { game: Snapshot; potions?: boolean; tight?: boolean }): React.JSX.Element {
   const alive = game.party.filter((p) => p.alive);
   const hp = alive.reduce((n, p) => n + p.hp, 0);
   const maxHp = game.party.reduce((n, p) => n + p.maxHp, 0);
@@ -118,11 +126,11 @@ export function Readings({ game, potions = true }: { game: Snapshot; potions?: b
   return (
     <>
       <span title={`Piso ${game.floor} de 100`} style={{ font: "24px/16px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}`, whiteSpace: 'nowrap' }}>
-        Piso {game.floor}
+        {tight ? `P${game.floor}` : `Piso ${game.floor}`}
       </span>
       <Stat
         icon={game.night ? iMoon : iSun}
-        value={town ? 'Ciudad' : SCENE_NAME[game.scene]}
+        value={tight ? '' : town ? 'Ciudad' : SCENE_NAME[game.scene]}
         color={town ? INK.sky : INK.k9}
         sub={town ? `${game.townLeft}s` : undefined}
         title={`${game.night ? 'Noche: los monstruos pegan más fuerte y hay más élites.' : 'Día.'} ${town ? 'En la ciudad no hay monstruos; el grupo sale al campo cuando acaba la cuenta.' : 'En el campo.'}`}
@@ -136,9 +144,9 @@ export function Readings({ game, potions = true }: { game: Snapshot; potions?: b
       />
       <Stat icon={iParty} value={level} color={level >= zone + 1 ? INK.good : level >= zone ? INK.k9 : RISK_TONE.alto} title={`Nivel medio del grupo: ${level}`} />
       <Stat icon={iSkull} value={zone} color={INK.k8} title={`Nivel de los monstruos de este piso: ${zone}`} />
-      <Stat icon={iGold} value={game.gold} color={INK.goldHi} title="Oro" />
+      <Stat icon={iGold} value={tight ? short(game.gold) : game.gold} color={INK.goldHi} title={`Oro: ${game.gold}`} />
       {potions && <Stat icon={iPotion} value={game.potions} title="Pociones: cada una cura a quien más lo necesita" />}
-      <Stat icon={iSword} value={game.risk} color={RISK_TONE[game.risk]} title="Riesgo de la pelea" />
+      <Stat icon={iSword} value={tight ? '●' : game.risk} color={RISK_TONE[game.risk]} title={`Riesgo de la pelea: ${game.risk}`} />
     </>
   );
 }

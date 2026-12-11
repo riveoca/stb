@@ -1,4 +1,4 @@
-import { Application, Assets, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { Application, Assets, Container, Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { ART_H, ART_W, GROUND_Y } from './layout';
 import { Session, useGame } from './session';
 import { isCompactView } from '@/platform/viewMode';
@@ -138,13 +138,6 @@ class FigView {
   }
 }
 
-/** Each aspirant's own hue shift (degrees), so they don't read as the party's heroes; the same in both views. */
-export function aspirantHue(id: string): number {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return 40 + (h % 280);
-}
-
 export interface StripHandle {
   canvas: HTMLCanvasElement;
   destroy(): void;
@@ -260,7 +253,7 @@ export async function createStrip(): Promise<StripHandle> {
     fire.loop('idle');
     rest.addChild(fire.sprite);
   }
-  /** One view per aspirant, each with its own hue so they don't read as the party's own heroes. */
+  /** One view per aspirant, in their own colours (they stand apart, by the fire). */
   const waiting = new Map<string, FigView>();
   const syncAspirants = (): void => {
     const ids = new Set(session.battle.aspirants.map((x) => x.id));
@@ -273,9 +266,6 @@ export async function createStrip(): Promise<StripHandle> {
       if (waiting.has(x.id)) continue;
       const v = makeFig(HERO_LOOK[x.weapon].sprite);
       if (v === null) continue;
-      const hue = new ColorMatrixFilter();
-      hue.hue(aspirantHue(x.id), false);
-      v.sprite.filters = [hue];
       waiting.set(x.id, v);
       rest.addChild(v.sprite);
     }

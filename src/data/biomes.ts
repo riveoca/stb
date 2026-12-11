@@ -10,6 +10,22 @@ export type Biome = 'pradera' | 'bosque' | 'humedal' | 'desierto' | 'nieve' | 'r
 /** What the strip shows: a biome, or the town. */
 export type Scene = Biome | 'ciudad';
 
+/** Where the aspirants wait in each zone (docs/DISENO.md §4b-bis): the town itself, a village, or a camp. */
+export type RestKind = 'ciudad' | 'pueblo' | 'campamento';
+export const REST_PLACE: Record<Scene, RestKind> = {
+  ciudad: 'ciudad',
+  pradera: 'pueblo',
+  humedal: 'pueblo',
+  bosque: 'campamento',
+  desierto: 'campamento',
+  nieve: 'campamento',
+  ruinas: 'campamento',
+  cueva: 'campamento',
+  volcan: 'campamento',
+  vacio: 'campamento',
+};
+export const REST_NAME: Record<RestKind, string> = { ciudad: 'la ciudad', pueblo: 'el pueblo', campamento: 'el campamento' };
+
 export const SCENE_NAME: Record<Scene, string> = {
   pradera: 'Pradera',
   bosque: 'Bosque',

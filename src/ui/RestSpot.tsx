@@ -1,7 +1,10 @@
 import figsJson from '@/assets/figs/figs.json';
-import { aspirantHue, HERO_LOOK } from '@/game/Strip';
+import { HERO_LOOK } from '@/game/Strip';
 import type { AspirantLine } from '@/game/session';
 import type { WeaponKind } from '@/data/weapons';
+import type { RestKind } from '@/data/biomes';
+import tentUrl from '@/assets/props/tent.png';
+import signUrl from '@/assets/props/sign.png';
 
 // Compact view: the rest spot on the bar's left side (docs/DISENO.md §4b-bis) — the campfire and whoever waits by it
 // to join, idling, each with a patience bar. Plain HTML: a sprite sheet stepped by CSS, one per figure.
@@ -21,13 +24,30 @@ const sheetUrl = (name: string): string | undefined => urls[`../assets/figs/${na
 /** The ground line inside the band (as in the fight on the right: art rows from GROUND_Y - 45). */
 const GROUND = 45;
 /** Where the fire and the aspirants stand, from the scene's left edge. */
-const FIRE_X = 14;
+const FIRE_X = 76;
 const STEP = 36;
-export const REST_SPOT_WIDTH = FIRE_X + 3 * STEP + 12;
+export const REST_SPOT_WIDTH = FIRE_X + 3 * STEP + 14;
+
+/** A still prop (props/*.png), its bottom centre at `x` on the ground. */
+function Prop({ url, x, w, h }: { url: string; x: number; w: number; h: number }): React.JSX.Element {
+  return <img src={url} alt="" width={w} height={h} style={{ position: 'absolute', left: x - w / 2, top: GROUND + 1 - h, imageRendering: 'pixelated', pointerEvents: 'none' }} />;
+}
+
+/** What stands behind the aspirants: a camp's tents, a village's notice board by the fire, the town's board alone. */
+function Decor({ kind }: { kind: RestKind }): React.JSX.Element {
+  if (kind === 'campamento')
+    return (
+      <>
+        <Prop url={tentUrl} x={22} w={48} h={40} />
+        <Prop url={tentUrl} x={52} w={48} h={40} />
+      </>
+    );
+  return <Prop url={signUrl} x={kind === 'ciudad' ? 64 : 46} w={32} h={40} />;
+}
 
 const CSS = `@keyframes stb-idle { to { background-position-x: var(--end); } }`;
 
-function Figure({ name, x, hue, title, onClick }: { name: string; x: number; hue?: number; title?: string; onClick?: () => void }): React.JSX.Element | null {
+function Figure({ name, x, title, onClick }: { name: string; x: number; title?: string; onClick?: () => void }): React.JSX.Element | null {
   const f = FIGS[name];
   const url = sheetUrl(name);
   const idle = f?.anims.idle;
@@ -46,7 +66,6 @@ function Figure({ name, x, hue, title, onClick }: { name: string; x: number; hue
         backgroundImage: `url(${url})`,
         backgroundPositionY: -idle.row * f.h,
         imageRendering: 'pixelated',
-        filter: hue === undefined ? undefined : `hue-rotate(${hue}deg)`,
         animation: `stb-idle ${total}ms steps(${idle.n}) infinite`,
         ['--end' as string]: `${-idle.n * f.w}px`,
         cursor: onClick ? 'pointer' : undefined,
@@ -56,11 +75,14 @@ function Figure({ name, x, hue, title, onClick }: { name: string; x: number; hue
   );
 }
 
-export function RestSpot({ aspirants, onOpen }: { aspirants: AspirantLine[]; onOpen: () => void }): React.JSX.Element {
+export function RestSpot({ aspirants, kind, onOpen }: { aspirants: AspirantLine[]; kind: RestKind; onOpen: () => void }): React.JSX.Element | null {
+  // Nobody waiting: no rest place, the left side is the same landscape as the fight
+  if (aspirants.length === 0) return null;
   return (
     <div style={{ position: 'relative', width: REST_SPOT_WIDTH, height: '100%', pointerEvents: 'none' }}>
       <style>{CSS}</style>
-      <Figure name="prop_campfire" x={FIRE_X} />
+      <Decor kind={kind} />
+      {kind !== 'ciudad' && <Figure name="prop_campfire" x={FIRE_X} />}
       {aspirants.slice(0, 3).map((a, i) => {
         const x = FIRE_X + (i + 1) * STEP;
         const look = HERO_LOOK[a.weapon as WeaponKind];
@@ -70,7 +92,6 @@ export function RestSpot({ aspirants, onOpen }: { aspirants: AspirantLine[]; onO
             <Figure
               name={look?.sprite ?? 'hero_sword'}
               x={x}
-              hue={aspirantHue(a.id)}
               title={`${a.name} (nivel ${a.level}, ${a.mood}): «${a.request}»${a.met ? ' — cumplido' : ''}`}
               onClick={onOpen}
             />

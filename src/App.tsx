@@ -6,7 +6,7 @@ import type { Decision } from '@/sim/types';
 import { ART_H, ART_W, COMPACT, FULL } from '@/game/layout';
 import { isTauri } from '@/platform/tauri';
 import biomesJson from '@/assets/backdrops/biomes.json';
-import type { Scene } from '@/data/biomes';
+import { REST_NAME, REST_PLACE, type Scene } from '@/data/biomes';
 import { setCompactView, useCompactView } from '@/platform/viewMode';
 import { RestSpot, REST_SPOT_WIDTH } from '@/ui/RestSpot';
 
@@ -23,20 +23,38 @@ const FRAME = 4;
  *  a touch at the top and bottom. */
 const EDGE_Y = 'linear-gradient(to bottom, transparent 0, #000 5px, #000 calc(100% - 4px), transparent 100%)';
 const FIGHT_FADE = `linear-gradient(to right, transparent 0, #000 90px, #000 calc(100% - 24px), transparent 100%), ${EDGE_Y}`;
+/** With aspirants waiting the rest place shows whole, up to the dock (where they stand). */
+const REST_FADE = `linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 6px), transparent 100%), ${EDGE_Y}`;
 const SIDE_FADE = `linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 140px), transparent 100%), ${EDGE_Y}`;
 /** Compact, left side: the same landscape as the fight (its layers, nearest on top), so the scene runs on behind
  *  the dock and comes out on the other side. Static: only the fight scrolls. */
 const sceneUrls = import.meta.glob('./assets/backdrops/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const sceneUrl = (scene: Scene): string => Object.entries(sceneUrls).find(([path]) => path.endsWith(`/${scene}.png`))?.[1] ?? '';
+const layerCount = (scene: Scene): number => (biomesJson.biomes as Record<Scene, { layers: unknown[] }>)[scene].layers.length;
 function sideScene(scene: Scene, night: boolean): React.CSSProperties {
-  const url = Object.entries(sceneUrls).find(([path]) => path.endsWith(`/${scene}.png`))?.[1] ?? '';
-  const layers = (biomesJson.biomes as Record<Scene, { layers: unknown[] }>)[scene].layers;
+  return layered(
+    Array.from({ length: layerCount(scene) }, (_, i) => [scene, i] as const),
+    night,
+  );
+}
+/** Compact, left side with aspirants waiting: the zone's rest place (data/biomes REST_PLACE). The town is the town's
+ *  own backdrop; a village is the zone's sky and ground with the wetland's houses in between; a camp is the zone
+ *  itself, with tents (drawn by ui/RestSpot). */
+function restScene(scene: Scene, night: boolean): React.CSSProperties {
+  const kind = REST_PLACE[scene];
+  if (kind === 'pueblo' && scene !== 'humedal') {
+    // sky and far away, the houses (humedal's layer 3), then this zone's ground and foreground
+    return layered([[scene, 0], [scene, 1], [scene, 2], ['humedal', 3], [scene, 5], [scene, 6]], night);
+  }
+  return sideScene(scene, night);
+}
+/** Layers (backdrop, row), farthest first, as one stack of CSS backgrounds. */
+function layered(parts: ReadonlyArray<readonly [Scene, number]>, night: boolean): React.CSSProperties {
+  const top = [...parts].reverse();
   return {
-    backgroundImage: layers.map(() => `url(${url})`).reverse().join(', '),
-    backgroundPosition: layers
-      .map((_, i) => `0 ${-(i * ART_H + COMPACT.firstRow)}px`)
-      .reverse()
-      .join(', '),
-    backgroundSize: `${ART_W}px ${ART_H * layers.length}px`,
+    backgroundImage: top.map(([s]) => `url(${sceneUrl(s)})`).join(', '),
+    backgroundPosition: top.map(([, i]) => `0 ${-(i * ART_H + COMPACT.firstRow)}px`).join(', '),
+    backgroundSize: top.map(([s]) => `${ART_W}px ${ART_H * layerCount(s)}px`).join(', '),
     backgroundRepeat: 'repeat-x',
     imageRendering: 'pixelated',
     filter: night ? 'brightness(0.6) saturate(0.7) hue-rotate(200deg)' : undefined,
@@ -60,6 +78,8 @@ export function App(): React.JSX.Element {
   const side = Math.max(COMPACT.minSide, Math.floor((viewport - COMPACT.dockSpan) / 2) - FRAME);
   const fightW = Math.min(COMPACT.width, side);
   const asking = game.decision !== null && game.message === null;
+  /** Someone waits to join: the left side becomes the zone's rest place. */
+  const resting = game.aspirants.length > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -207,15 +227,15 @@ export function App(): React.JSX.Element {
             {/* The landscape on the left side too, dimmed under the text and fading into the bar. */}
             <div
               style={{
-                ...sideScene(game.scene, game.night),
+                ...(resting ? restScene(game.scene, game.night) : sideScene(game.scene, game.night)),
                 position: 'absolute',
                 left: FRAME,
                 top: 0,
                 width: side,
                 height: COMPACT.height,
-                opacity: 0.4,
-                maskImage: SIDE_FADE,
-                WebkitMaskImage: SIDE_FADE,
+                opacity: resting ? 0.85 : 0.4,
+                maskImage: resting ? REST_FADE : SIDE_FADE,
+                WebkitMaskImage: resting ? REST_FADE : SIDE_FADE,
                 maskComposite: 'intersect',
                 WebkitMaskComposite: 'source-in',
                 pointerEvents: 'none',
@@ -223,7 +243,7 @@ export function App(): React.JSX.Element {
             />
             {/* The rest spot ("la ciudad"): the campfire and the aspirants, at the left side's end by the dock. */}
             <div style={{ position: 'absolute', left: FRAME + side - REST_SPOT_WIDTH, top: 0, height: COMPACT.height }}>
-              <RestSpot aspirants={game.aspirants} onOpen={openAspirants} />
+              <RestSpot aspirants={game.aspirants} kind={REST_PLACE[game.scene]} onOpen={openAspirants} />
             </div>
             <div
               style={{
@@ -262,7 +282,7 @@ function CompactInfo({ game, onMap, onAspirants }: { game: Snapshot; onMap: () =
   return (
     <div className="stb-hud" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', overflow: 'hidden', height: 18 }}>
-        <Readings game={game} potions={false} />
+        <Readings game={game} potions={false} tight />
         {game.mods.map((m) => (
           <span key={m.label} title={`${m.label}: ${m.waves} oleadas más`} style={modChip}>
             {m.label} {m.waves}
@@ -439,7 +459,7 @@ function AspirantsPanel({ game, onClose }: { game: Snapshot; onClose: () => void
     <div style={{ position: 'absolute', left: 0, right: 0, top: 4, display: 'flex', justifyContent: 'center' }}>
       <div className="stb-hud" style={{ ...decisionPanel, maxHeight: 150, overflowY: 'auto', width: 560 }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 2 }}>
-          <span style={{ flex: 1, font: "24px/20px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}` }}>Aspirantes en la fogata</span>
+          <span style={{ flex: 1, font: "24px/20px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}` }}>Aspirantes en {REST_NAME[REST_PLACE[game.scene]]}</span>
           <button type="button" className="stb-key small" onClick={onClose} aria-label="Cerrar" title="Cerrar">
             ✕
           </button>
