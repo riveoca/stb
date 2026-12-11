@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.12.0] - 2026-12-11
+
 ### Cambiado
 
 - Barra compacta más corta: a la izquierda solo quedan piso, vida y oro; el resto solo cuando algo va mal. Caben
@@ -154,4 +156,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.10.0]: https://github.com/riveoca/stb/compare/v1.9.0...v1.10.0
 [1.11.0]: https://github.com/riveoca/stb/compare/v1.10.0...v1.11.0
 [1.11.1]: https://github.com/riveoca/stb/compare/v1.11.0...v1.11.1
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.11.1...HEAD
+[1.12.0]: https://github.com/riveoca/stb/compare/v1.11.1...v1.12.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.12.0...HEAD
