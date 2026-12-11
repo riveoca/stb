@@ -31,8 +31,9 @@ const TICK = 100;
 const alive = (b: Battle): Adventurer[] => b.party.filter((a) => a.alive);
 const room = (b: Battle): boolean => alive(b).length < MAX_PARTY;
 
-/** What it costs to take someone on (gold requests are their own price). */
-export const hireFee = (x: Aspirant): number => (x.request.kind === 'gold' ? x.request.need : 10 + 5 * x.level);
+/** Aspirants are recruited, for free: they join for what they asked (a trial, a favour, a condition). Only a
+ *  mercenary — whose request is gold — is hired, and that gold is their price. */
+export const hireFee = (x: Aspirant): number => (x.request.kind === 'gold' ? x.request.need : 0);
 /** Who would make way for them when the party is full: the lowest level that isn't the player. */
 const weakest = (b: Battle): Adventurer | undefined =>
   alive(b)
@@ -191,10 +192,11 @@ export function tickAspirants(b: Battle, events: SimEvent[]): void {
 export function aspirantDecision(b: Battle, x: Aspirant): Omit<Decision, 'id'> {
   const fee = hireFee(x);
   const out = room(b) ? undefined : weakest(b);
+  const how = fee > 0 ? `Contratar mercenario (${fee} oro)` : 'Reclutar';
   const take =
     out === undefined
-      ? { key: 'join', label: `Contratar (${fee} oro)`, hint: `${x.story} Nivel ${x.level}.` }
-      : { key: `swap:${out.id}`, label: `Cambiar por ${out.name} (${fee} oro)`, hint: `${x.story} Nivel ${x.level}, frente a ${out.name}, nivel ${out.level}, que se queda esperando en la fogata.` };
+      ? { key: 'join', label: how, hint: `${x.story} Nivel ${x.level}.` }
+      : { key: `swap:${out.id}`, label: fee > 0 ? `Contratar en lugar de ${out.name} (${fee} oro)` : `Reclutar en lugar de ${out.name}`, hint: `${x.story} Nivel ${x.level}, frente a ${out.name}, nivel ${out.level}, que se queda esperando en la fogata.` };
   return {
     kind: 'aspirant',
     title: `${x.name} quiere unirse`,

@@ -6,7 +6,7 @@ import { addMod, die, isNight, spawnWave } from './battle';
 import { choose, offer } from './decisions';
 import { chance, next, range } from './rng';
 import { gearFactor, statsOf, xpToNext } from './stats';
-import { BAG_SLOTS, bagUsed } from './survival';
+import { potionRoom } from './survival';
 import type { Adventurer, Battle, Decision, DecisionOption, Mod, Place, PlaceKind, SimEvent, Vars } from './types';
 
 // Encounters (docs/DISENO.md §2, active mode): things that happen on the way between waves — a fork in the road,
@@ -275,7 +275,7 @@ export class Kit {
   /** Potions in (only what fits in the bag) or out. */
   potions(n: number): void {
     if (n > 0) {
-      const fits = Math.min(n, Math.max(0, BAG_SLOTS - bagUsed(this.b)));
+      const fits = Math.min(n, potionRoom(this.b));
       if (fits === 0) {
         this.say('No cabe nada más en la bolsa.');
         return;

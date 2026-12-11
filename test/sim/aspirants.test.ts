@@ -123,12 +123,13 @@ describe('meeting the request', () => {
     expect(b.party).toHaveLength(3);
   });
 
-  it('nobody asks to join a full party', () => {
+  it('a full party is only offered a trade, never a sixth member', () => {
     const b = createBattle({ seed: 1, floor: 2, party: veteranParty(), mode: 'active', setting: 'ciudad', townMs: 600_000 });
     const x = withRequest(b, 'healer', 1);
     tickAspirants(b, []);
     expect(requestMet(b, x)).toBe(true);
-    expect(b.decision).toBeNull();
+    expect(b.decision?.options.some((o) => o.key === 'join')).toBe(false);
+    expect(b.decision?.options.some((o) => o.key.startsWith('swap:'))).toBe(true);
   });
 
   it('in farm mode they join on their own', () => {
@@ -239,17 +240,23 @@ describe('generic and unique characters', () => {
 });
 
 describe('hiring and trading places', () => {
-  it('taking someone on costs gold; without it they keep waiting', () => {
+  it('aspirants are recruited for free; only a mercenary is hired, and waits until there is gold', () => {
     const b = roomy();
     withRequest(b, 'kills', 0);
     b.gold = 0;
     tickAspirants(b, []);
-    expect(b.decision).toBeNull();
-    b.gold = 10_000;
-    tickAspirants(b, []);
+    expect(b.decision?.options[0]?.label).toBe('Reclutar');
     choose(b, 'join');
-    expect(b.gold).toBeLessThan(10_000);
+    expect(b.gold).toBe(0);
     expect(b.party).toHaveLength(4);
+    const c = roomy();
+    withRequest(c, 'gold', 50);
+    c.gold = 0;
+    tickAspirants(c, []);
+    expect(c.decision).toBeNull();
+    c.gold = 60;
+    tickAspirants(c, []);
+    expect(c.decision?.options[0]?.label).toContain('Contratar mercenario');
   });
 
   it('a full party can trade its weakest for them, who then waits at the fire', () => {

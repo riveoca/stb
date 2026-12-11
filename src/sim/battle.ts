@@ -27,6 +27,9 @@ import { ALL_FOES, BIOME_FOES, biomesOf, type Biome } from '@/data/biomes';
 import { FOE_BASE, FOE_GROWTH, MAX_WAVE, floorLevel } from '@/data/foes';
 import { WEAPONS } from '@/data/weapons';
 import { chance, int, makeRng, next, pick, range, type Rng } from './rng';
+import { activeDue, dropLoot, passivesOf, trade } from './gear';
+import { freshMarket, marketDay, type Market } from './market';
+import type { Item } from '@/data/items';
 import { lowLifeDecision, bigWaveDecision, homeDecision, offer } from './decisions';
 import { aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, tickAspirants } from './aspirants';
 import { maybeEncounter, startEncounter } from './encounters';
@@ -80,6 +83,9 @@ export interface BattleSetup {
   /** Default 'farm': every choice is made for the party (see sim/decisions). */
   mode?: Mode;
   potions?: number;
+  /** Equipment in the bag, and prices (sim/market); missing: empty, base prices. */
+  bag?: Item[];
+  market?: Market;
   /** Gold carried in. */
   gold?: number;
   places?: Place[];
@@ -111,6 +117,10 @@ export function createBattle(setup: BattleSetup): Battle {
     swing: Math.round(range(rng, 0.2, 1) * statsOf(a).swingMs),
     charge: 0,
     guardMs: 0,
+    activeCharge: 0,
+    secondWind: false,
+    ...(a.armor !== undefined ? { armor: { ...a.armor, affixes: { ...a.armor.affixes } } } : {}),
+    ...(a.trinket !== undefined ? { trinket: { ...a.trinket, affixes: { ...a.trinket.affixes } } } : {}),
   }));
   return {
     rng,
@@ -147,6 +157,9 @@ export function createBattle(setup: BattleSetup): Battle {
     mealIn: MEAL_MS,
     homeward: 0,
     homeAskIn: 0,
+    lootRng: makeRng((setup.seed ^ 0x10075eed ^ Math.imul(Math.floor(setup.clock ?? 0), 0x27d4eb2d)) >>> 0),
+    bag: (setup.bag ?? []).map((it) => ({ ...it, affixes: { ...it.affixes } })),
+    market: { ...freshMarket(), ...(setup.market ?? {}) },
     morale: setup.morale ?? START_MORALE,
     aspirantIn: 0,
     // Mixed with the hour and who already waits, so a loaded game doesn't roll the same newcomers again.
@@ -163,7 +176,10 @@ export function step(b: Battle): SimEvent[] {
   b.clock = (b.clock + TICK) % DAY_MS;
   if (isNight(b) !== wasNight) {
     events.push({ type: 'time', night: isNight(b) });
-    if (!isNight(b)) survivalDawn(b, events);
+    if (!isNight(b)) {
+      survivalDawn(b, events);
+      marketDay(b, events);
+    }
   }
   // The rest spot: patience runs, someone new may come, a met request becomes a question (and waits for it).
   tickAspirants(b, events);
@@ -202,9 +218,10 @@ export function step(b: Battle): SimEvent[] {
   for (const a of b.party) {
     if (!a.alive || b.foes.length === 0) continue;
     a.guardMs = Math.max(0, a.guardMs - TICK);
+    a.shieldMs = Math.max(0, (a.shieldMs ?? 0) - TICK);
     a.swing -= TICK;
     if (a.swing <= 0) {
-      if (falters(b, a)) events.push({ type: 'survival', what: 'falter', who: a.id, text: `${a.name} se bloquea y no ataca.` });
+      if (falters(b, a)) events.push({ type: 'survival', what: 'falter', who: a.id, text: a.isPlayer ? 'Te bloqueas y no atacas.' : `${a.name} se bloquea y no ataca.` });
       else act(b, a, events);
       a.swing += statsOf(a).swingMs * swingMult(a);
     }
@@ -240,6 +257,7 @@ function inTown(b: Battle, events: SimEvent[]): void {
   // Resting is a choice: the inn (gold) or out in the open (free, half). Nobody heals just by standing around.
   if (!b.rested) {
     b.rested = true;
+    trade(b, events);
     townErrands(b, events);
     const worn = (a: Adventurer): boolean => a.hp < statsOf(a).maxHp || (a.fatigue ?? 0) >= TIRED || (a.stress ?? 0) >= UNEASY;
     if (b.party.some((a) => a.alive && worn(a))) return startEncounter(b, 'lodging', events);
@@ -347,6 +365,12 @@ function act(b: Battle, a: Adventurer, events: SimEvent[]): void {
   }
   strike(b, a, s.atk, events);
   a.charge += 1;
+  // the worn pieces' active abilities
+  for (const k of activeDue(a)) {
+    if (k === 'trueno' && b.foes.length > 0) strike(b, a, s.atk * 2, events);
+    else if (k === 'cura') a.hp = Math.min(s.maxHp, a.hp + s.maxHp * 0.15);
+    else if (k === 'barrera') a.shieldMs = 1500;
+  }
 }
 
 /** One blow from `a` at the foe in front. */
@@ -363,18 +387,22 @@ function strike(b: Battle, a: Adventurer, atk: number, events: SimEvent[]): void
   events.push({ type: 'hit', from: a.id, to: foe.id, dmg, crit });
   // ice slows the foe's next blow; blood heals the wielder
   if (make.charm !== undefined) foe.swing += CHARMS[make.charm].slow ?? 0;
-  const leech = Math.round(dmg * leechOf(make, foe.kind));
+  // blood on the blade, or «Vampirismo» on any piece
+  const leech = Math.round(dmg * (leechOf(make, foe.kind) + (passivesOf(a).has('vampirismo') ? 0.06 : 0)));
   if (leech > 0) a.hp = Math.min(statsOf(a).maxHp, a.hp + leech);
   if (foe.hp <= 0) foeDown(b, foe, events, goldOf(make));
 }
 
 function foeDown(b: Battle, foe: Foe, events: SimEvent[], goldMult = 1): void {
   b.foes = b.foes.filter((f) => f.id !== foe.id);
-  const gold = Math.round(foe.gold * goldMult);
+  // «Avaricia» on anyone: more gold
+  const greedy = b.party.some((a) => a.alive && passivesOf(a).has('avaricia'));
+  const gold = Math.round(foe.gold * goldMult * (greedy ? 1.1 : 1));
   b.gold += gold;
   events.push({ type: 'foeDown', foe: foe.id, xp: foe.xp, gold });
   aspirantsFoeDown(b, foe);
   survivalFoeDown(b, foe, events);
+  dropLoot(b, foe, events);
   const alive = b.party.filter((a) => a.alive);
   const share = foe.xp / Math.max(1, alive.length);
   // little to learn from foes far beneath you
@@ -406,12 +434,24 @@ function foeAct(b: Battle, f: Foe, events: SimEvent[]): void {
     return;
   }
   const guard = target.guardMs > 0 ? guardMult(target) : 1;
-  const dmg = Math.max(1, Math.round(mitigate(f.atk, s.def * guard * modOf(b, 'def')) * range(b.rng, 0.9, 1.1)));
+  const barrier = (target.shieldMs ?? 0) > 0 ? 0.5 : 1;
+  const dmg = Math.max(1, Math.round(mitigate(f.atk, s.def * guard * modOf(b, 'def')) * range(b.rng, 0.9, 1.1) * barrier));
   const was = target.hp;
   target.hp -= dmg;
   if (was >= statsOf(target).maxHp / 4 && target.hp < statsOf(target).maxHp / 4 && target.hp > 0) survivalLowLife(b, target);
+  // the blow wears the weapon and the armour
   target.gear.durability = Math.max(0, target.gear.durability - WEAR_TAKE);
+  if (target.armor !== undefined) target.armor.durability = Math.max(0, target.armor.durability - WEAR_TAKE);
   events.push({ type: 'hit', from: f.id, to: target.id, dmg, crit: false });
+  const held = passivesOf(target);
+  // «Espinas»: part of the blow goes back (never the last of the foe's life: the party's blows finish it)
+  if (held.has('espinas')) f.hp = Math.max(1, f.hp - Math.round(dmg * 0.15));
+  // «Segundo aliento»: once an outing, a deadly blow leaves them standing
+  if (target.hp <= 0 && held.has('aliento') && target.secondWind !== true) {
+    target.secondWind = true;
+    target.hp = 1;
+    events.push({ type: 'survival', what: 'cheer', text: `${target.name} aguanta en pie con su último aliento.` });
+  }
   if (target.hp <= 0) die(b, target, foeName(f), events);
 }
 

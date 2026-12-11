@@ -32,11 +32,15 @@ describe('food', () => {
   });
 
   it('in town the party buys what it can afford', () => {
-    const b = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', gold: 100, food: 2 });
+    const b = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', gold: 1000, food: 2 });
+    const price = foodPrice(b);
     tickSurvival(b, [], 100);
     expect(b.food).toBe(MAX_FOOD);
-    expect(b.gold).toBe(100 - (MAX_FOOD - 2) * foodPrice(2));
-    const poor = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', gold: foodPrice(2) * 3, food: 0 });
+    expect(b.gold).toBe(1000 - (MAX_FOOD - 2) * price);
+    // buying a lot of it pushes the price up (sim/market)
+    expect(foodPrice(b)).toBeGreaterThanOrEqual(price);
+    const probe = createBattle({ seed: 1, floor: 2, party: veteranParty() });
+    const poor = createBattle({ seed: 1, floor: 2, party: veteranParty(), setting: 'ciudad', gold: foodPrice(probe) * 3, food: 0 });
     expect(buyFood(poor)).toBe(3);
     expect(poor.gold).toBe(0);
   });

@@ -1,7 +1,8 @@
 import { next, pick } from '@/sim/rng';
 import type { Check, Kit } from '@/sim/encounters';
 import { zoneGold } from '@/sim/encounters';
-import { BAG_SLOTS, bagUsed } from '@/sim/survival';
+import { potionRoom } from '@/sim/survival';
+import { BASE_PRICE, bought, priceOf } from '@/sim/market';
 import type { Adventurer, Battle, PlaceKind, Setting, Vars } from '@/sim/types';
 import type { Biome } from './biomes';
 import { looks, moodOf, MOODS, rollMood, talkMod, type Mood } from './moods';
@@ -844,7 +845,7 @@ export const ENCOUNTERS: EncounterDef[] = [
         label: (v) => `Poción (${s(v, 'potion')} oro)`,
         hint: 'Comprar una poción (podéis seguir comprando).',
         // only with gold to pay and room in the bag
-        when: (b, v) => afford('potion')(b, v) && bagUsed(b) < BAG_SLOTS,
+        when: (b, v) => afford('potion')(b, v) && potionRoom(b) > 0,
         ok: (k) => {
           k.takeGold(n(k.v, 'potion'));
           k.potions(1);
@@ -1577,7 +1578,7 @@ export const ENCOUNTERS: EncounterDef[] = [
     key: 'lodging',
     weight: 0,
     where: ['ciudad'],
-    vars: (b) => ({ price: price(b, 3) * Math.max(1, b.party.filter((a) => a.alive).length) }),
+    vars: (b) => ({ price: priceOf(b, 'posada', BASE_PRICE.posada) * Math.max(1, b.party.filter((a) => a.alive).length) }),
     title: () => 'Llegáis a la ciudad. ¿Dónde dormís?',
     options: [
       {
@@ -1587,6 +1588,7 @@ export const ENCOUNTERS: EncounterDef[] = [
         when: afford('price'),
         ok: (k) => {
           k.takeGold(n(k.v, 'price'));
+          bought(k.b, 'posada');
           k.heal(1);
           k.rest(1, 40);
         },

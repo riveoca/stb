@@ -1,3 +1,5 @@
+import type { ActiveKey, AffixStat, Item, PassiveKey, Rarity } from '@/data/items';
+import type { Market } from './market';
 import type { BladeKey, CharmKey, HiltKey, Make } from '@/data/materials';
 import type { UniqueKey } from '@/data/heroes';
 import type { Biome } from '@/data/biomes';
@@ -24,6 +26,13 @@ export interface Gear {
   blade?: BladeKey;
   hilt?: HiltKey;
   charm?: CharmKey;
+  /** A weapon that was found or bought (data/items): its name, rarity, bonuses and abilities. Missing: the plain
+   *  weapon a character comes with. */
+  name?: string;
+  rarity?: Rarity;
+  affixes?: Partial<Record<AffixStat, number>>;
+  passive?: PassiveKey;
+  active?: ActiveKey;
 }
 
 export interface Adventurer {
@@ -37,6 +46,9 @@ export interface Adventurer {
   xp: number;
   hp: number;
   gear: Gear;
+  /** The other two slots (data/items): missing = nothing worn there. */
+  armor?: Item;
+  trinket?: Item;
   traits: TraitKey[];
   alive: boolean;
   /** Generic: which of the weapon's looks (data/heroes LOOKS) and which of its two skills. Unique: who they are. */
@@ -50,6 +62,11 @@ export interface Adventurer {
   swing: number;
   charge: number;
   guardMs: number;
+  /** Combat-only: blows towards the worn active ability; whether «Segundo aliento» was spent this outing. */
+  activeCharge?: number;
+  secondWind?: boolean;
+  /** Combat-only: ms left of «Barrera» (half damage). */
+  shieldMs?: number;
 }
 
 export interface Foe {
@@ -252,6 +269,13 @@ export interface Battle {
   homeward: number;
   /** Ms before the party considers going back again (after choosing to stay out). */
   homeAskIn: number;
+  /** Chance for what is found and traded (loot, the shop, the market): apart, so it never shifts the fights' dice
+   *  nor who turns up at the rest spot. */
+  lootRng: Rng;
+  /** Equipment in the bag (food and potions are counted apart: they stack). */
+  bag: Item[];
+  /** Prices right now (sim/market): what each kind of thing costs against its base. */
+  market: Market;
 }
 
 /** What happened during a step, for the renderer, the log and the tests. */

@@ -512,7 +512,7 @@ function AspirantsPanel({ game, onClose }: { game: Snapshot; onClose: () => void
                 )}
                 {x.fantasy && (
                   <span title="Arma de material de fantasía: rara, solo se encuentra en pisos altos" style={{ padding: '0 3px', background: '#241446', boxShadow: 'inset 0 0 0 1px #8556ad', color: '#cba2dd' }}>
-                    ✦ legendaria
+                    ✦ fantasía
                   </span>
                 )}
                 <span style={{ color: INK.k6 }}>

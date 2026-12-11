@@ -1,5 +1,6 @@
 import { chance, pick } from './rng';
 import { isNight } from './battle';
+import { BASE_PRICE, bought, floorScale, priceOf } from './market';
 import type { Adventurer, Battle, Foe, SimEvent } from './types';
 
 // Survival in the background (docs/DISENO.md §4d): food, sanity, fatigue and morale. None of them kills by itself:
@@ -7,17 +8,23 @@ import type { Adventurer, Battle, Foe, SimEvent } from './types';
 // (buys food in town, rests there), so they shape the run without asking for clicks. Everything in town is paid for:
 // meals at the tavern, the smith's repairs, potions, rations; what the party carries goes in a bag of BAG_SLOTS.
 
-/** The bag: no weight, but room for BAG_SLOTS things (a ration or a potion each). What the party stocks up to. */
+/** The bag: no weight, but BAG_SLOTS slots. Rations and potions stack (FOOD_STACK, POTION_STACK a slot); each
+ *  piece of equipment takes a slot of its own. What the party stocks up to: MAX_FOOD rations, POTION_STOCK potions. */
 export const BAG_SLOTS = 20;
-export const MAX_FOOD = 12;
-export const POTION_STOCK = 4;
-/** Prices in town (more up the tower): a ration, a potion, a point of the smith's mending. */
-export const foodPrice = (floor: number): number => 2 + Math.floor(floor / 2);
-export const potionPrice = (floor: number): number => 8 + 2 * floor;
-export const repairPrice = (floor: number): number => 0.5 + floor * 0.1;
-/** What the bag holds now. */
-export const bagUsed = (b: Battle): number => Math.ceil(b.food) + b.potions;
+export const FOOD_STACK = 10;
+export const POTION_STACK = 5;
+export const MAX_FOOD = 20;
+export const POTION_STOCK = 5;
+/** Prices in town, from the market (sim/market): a ration, a potion, a point of the smith's mending. */
+export const foodPrice = (b: Battle): number => priceOf(b, 'comida', BASE_PRICE.comida);
+export const potionPrice = (b: Battle): number => priceOf(b, 'pociones', BASE_PRICE.pociones);
+export const repairPrice = (b: Battle): number => Math.max(0.1, BASE_PRICE.herreria * floorScale(b.floor) * b.market.herreria);
+/** Slots the bag has taken. */
+export const bagUsed = (b: Battle): number => Math.ceil(b.food / FOOD_STACK) + Math.ceil(b.potions / POTION_STACK) + b.bag.length;
 const bagRoom = (b: Battle): number => Math.max(0, BAG_SLOTS - bagUsed(b));
+/** How many more rations / potions fit: what is left of the current stack plus the free slots. */
+export const foodRoom = (b: Battle): number => Math.max(0, (Math.ceil(b.food / FOOD_STACK) * FOOD_STACK - b.food) + bagRoom(b) * FOOD_STACK);
+export const potionRoom = (b: Battle): number => Math.max(0, (Math.ceil(b.potions / POTION_STACK) * POTION_STACK - b.potions) + bagRoom(b) * POTION_STACK);
 /** When the party heads back to town on its own: spent, breaking, or with broken gear or no food. */
 export const HOME_TRIP_MS = 30_000;
 export const HOME_ASK_MS = 180_000;
@@ -72,11 +79,12 @@ function morale(b: Battle, amount: number): void {
 
 /** In town: buy rations up to MAX_FOOD (and what fits in the bag) with what gold there is. */
 export function buyFood(b: Battle): number {
-  const price = foodPrice(b.floor);
-  const want = Math.max(0, Math.min(Math.ceil(MAX_FOOD - b.food), bagRoom(b)));
+  const price = foodPrice(b);
+  const want = Math.max(0, Math.min(Math.ceil(MAX_FOOD - b.food), Math.floor(foodRoom(b))));
   const n = Math.min(want, Math.floor(b.gold / price));
   b.food += n;
   b.gold -= n * price;
+  if (n > 0) bought(b, 'comida', n / 5);
   return n;
 }
 
@@ -84,32 +92,39 @@ export function buyFood(b: Battle): number {
 export function homeReason(b: Battle): string | null {
   const party = alive(b);
   // (broken gear or an empty bag are only worth the trip if there is gold to mend or buy with)
-  if (party.some((a) => a.gear.durability <= 0) && b.gold >= repairPrice(b.floor) * 20) return 'Hay armas rotas';
+  if (party.some((a) => a.gear.durability <= 0) && b.gold >= repairPrice(b) * 20) return 'Hay armas rotas';
   if (party.some((a) => (a.fatigue ?? 0) >= 80)) return 'El grupo está agotado';
   if (party.some((a) => (a.stress ?? 0) >= BREAKING)) return 'Los nervios están al límite';
-  if (b.food <= 0 && b.gold >= foodPrice(b.floor) * 3) return 'No queda comida';
+  if (b.food <= 0 && b.gold >= foodPrice(b) * 3) return 'No queda comida';
   return null;
 }
 
 /** On arriving in town: the smith mends what the purse allows, and potions are bought up to POTION_STOCK. */
 export function townErrands(b: Battle, events: SimEvent[]): void {
-  const per = repairPrice(b.floor);
+  const per = repairPrice(b);
   let spent = 0;
   for (const a of alive(b)) {
-    const missing = a.gear.maxDurability - a.gear.durability;
-    const pts = Math.min(missing, Math.floor(b.gold / per));
-    if (pts <= 0) continue;
-    const cost = Math.ceil(pts * per);
-    a.gear.durability += pts;
-    b.gold -= cost;
-    spent += cost;
+    for (const g of [a.gear, a.armor, a.trinket]) {
+      if (g === undefined) continue;
+      const missing = g.maxDurability - g.durability;
+      const pts = Math.min(missing, Math.floor(b.gold / per));
+      if (pts <= 0) continue;
+      const cost = Math.ceil(pts * per);
+      g.durability += pts;
+      b.gold -= cost;
+      spent += cost;
+    }
   }
-  if (spent > 0) events.push({ type: 'survival', what: 'errand', text: `La herrería repara el equipo (−${spent} de oro).` });
-  const pp = potionPrice(b.floor);
-  const n = Math.max(0, Math.min(POTION_STOCK - b.potions, bagRoom(b), Math.floor(b.gold / pp)));
+  if (spent > 0) {
+    bought(b, 'herreria', spent / 50);
+    events.push({ type: 'survival', what: 'errand', text: `La herrería repara el equipo (−${spent} de oro).` });
+  }
+  const pp = potionPrice(b);
+  const n = Math.max(0, Math.min(POTION_STOCK - b.potions, potionRoom(b), Math.floor(b.gold / pp)));
   if (n > 0) {
     b.potions += n;
     b.gold -= n * pp;
+    bought(b, 'pociones', n);
     events.push({ type: 'survival', what: 'errand', text: `Compráis ${n} ${n === 1 ? 'poción' : 'pociones'} (−${n * pp} de oro).` });
   }
 }
@@ -126,7 +141,7 @@ function cheer(b: Battle, events: SimEvent[]): void {
     events.push({ type: 'survival', what: 'cheer', text });
   };
   if (b.setting === 'ciudad') {
-    const cost = foodPrice(b.floor) * 3 * party.length;
+    const cost = foodPrice(b) * 3 * party.length;
     if (b.morale < 85 && b.gold >= cost && chance(b.aspRng, 0.3)) {
       b.gold -= cost;
       lift(12, 10, 0, `Un buen banquete en la taberna levanta el ánimo (−${cost} de oro).`);
@@ -145,7 +160,7 @@ function cheer(b: Battle, events: SimEvent[]): void {
       ['Un árbol cargado de fruta madura: comida y risas.', 5, 3, 4],
     ] as const);
     lift(m, st, fa, text);
-    if (text.includes('fruta') && bagRoom(b) > 0) b.food = Math.min(MAX_FOOD, b.food + 1);
+    if (text.includes('fruta') && foodRoom(b) >= 1) b.food = Math.min(MAX_FOOD, b.food + 1);
   }
 }
 
@@ -165,7 +180,7 @@ export function tickSurvival(b: Battle, events: SimEvent[], tick: number): void 
       a.fatigue = clamp((a.fatigue ?? 0) - TOWN_REST.fatigue * s);
     }
     b.morale += Math.sign(START_MORALE - b.morale) * Math.min(Math.abs(START_MORALE - b.morale), TOWN_REST.morale * s);
-    if (b.food < MAX_FOOD && b.gold >= foodPrice(b.floor)) {
+    if (b.food < MAX_FOOD && b.gold >= foodPrice(b)) {
       const n = buyFood(b);
       if (n > 0) events.push({ type: 'survival', what: 'fed', text: `Compráis ${n} ${n === 1 ? 'ración' : 'raciones'}.` });
     }
@@ -174,7 +189,7 @@ export function tickSurvival(b: Battle, events: SimEvent[], tick: number): void 
     if (b.mealIn > 0) return;
     b.mealIn = MEAL_MS;
     const eaters = alive(b).length;
-    const bill = Math.ceil((foodPrice(b.floor) * eaters) / 5);
+    const bill = Math.ceil((foodPrice(b) * eaters) / 5);
     if (b.gold >= bill) b.gold -= bill;
     else b.food = Math.max(0, b.food - eaters / 5);
     cheer(b, events);
@@ -210,7 +225,7 @@ export function survivalWaveCleared(b: Battle): void {
 
 export function survivalFoeDown(b: Battle, foe: Foe, events: SimEvent[]): void {
   if (foe.elite) morale(b, MORALE.elite);
-  if (b.food < MAX_FOOD && bagRoom(b) > 0 && chance(b.aspRng, FORAGE_CHANCE)) {
+  if (b.food < MAX_FOOD && foodRoom(b) >= 1 && chance(b.aspRng, FORAGE_CHANCE)) {
     b.food = Math.min(MAX_FOOD, b.food + 1);
     if (b.food <= 1) events.push({ type: 'survival', what: 'fed', text: 'Algo para comer entre los restos.' });
   }

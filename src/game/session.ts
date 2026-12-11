@@ -210,6 +210,8 @@ export class Session {
         party: saved.party,
         mode: saved.mode,
         potions: saved.potions ?? START_POTIONS,
+        ...(saved.bag !== undefined ? { bag: saved.bag } : {}),
+        ...(saved.market !== undefined ? { market: saved.market } : {}),
         gold: saved.gold,
         places: saved.places,
         setting: 'ciudad',
@@ -260,6 +262,8 @@ export class Session {
       food: b.food,
       morale: b.morale,
       potions: b.potions,
+      bag: b.bag,
+      market: b.market,
     });
   }
 
@@ -310,7 +314,7 @@ export class Session {
     const names = new Set(back.map((a) => a.name));
     useGame.setState({ monument: monument.filter((f) => !names.has(f.name)) });
     b.fallen = [];
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale });
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale, bag: b.bag, market: b.market });
     this.noticeLeft = NOTICE_MS;
     useGame.setState({ notice: `Trampa: vuelven ${back.map((a) => a.name).join(' y ')}.` });
     this.publish(null);
@@ -401,7 +405,7 @@ export class Session {
     // the inn (gold) or sleeping out (data 'lodging'), and the smith and the shops take their gold.
     this.battle = over
       ? createBattle({ seed: this.seed, floor: START_FLOOR, party: startingParty(), mode: useGame.getState().mode, potions: START_POTIONS, gold: 0, setting: 'ciudad', rested: false, clock: b.clock })
-      : createBattle({ seed: this.seed, floor: b.floor, party: b.party.filter((a) => a.alive), mode: useGame.getState().mode, potions: b.potions, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale });
+      : createBattle({ seed: this.seed, floor: b.floor, party: b.party.filter((a) => a.alive), mode: useGame.getState().mode, potions: b.potions, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale, bag: b.bag, market: b.market });
     this.publish(null);
     this.save();
   }

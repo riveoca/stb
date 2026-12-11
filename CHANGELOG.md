@@ -7,6 +7,21 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Equipo con rarezas (común, poco común, raro, épico, legendario) en tres huecos: arma, armadura y abalorio. La
+  rareza sube poder y durabilidad, da bonificaciones y puede traer una habilidad pasiva (Vampirismo, Espinas,
+  Segundo aliento, Certero, Esquivo, Avaricia, Robusto) o activa (Trueno, Plegaria, Barrera).
+- Botín: los monstruos dejan equipo a veces (los élite más y mejor) y el grupo se pone solo lo que es mejor.
+- Mercado: precios base en oro que suben un 15 % por piso, con inflación al comprar, deflación al vender, vuelta
+  diaria a lo normal y noticias (mala cosecha, caravana de armeros, feria…). La tienda paga el 40 %.
+
+### Cambiado
+
+- Los aspirantes se reclutan gratis; solo se contrata con oro a los mercenarios.
+- La bolsa apila: 10 raciones o 5 pociones por hueco; cada pieza de equipo ocupa uno.
+- Los textos hablan del jugador en segunda persona («Te equipas…», «Te bloqueas…»).
+
 ## [1.16.0] - 2026-12-11
 
 ### Añadido

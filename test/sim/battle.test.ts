@@ -35,7 +35,8 @@ describe('a fight', () => {
   it('a fresh party clears the first floor wave after wave and grows', () => {
     const b = createBattle({ seed: 7, floor: 1, party: veteranParty() });
     const events = run(b, 5 * MINUTE);
-    expect(b.outcome).toBe('fighting');
+    // (it may head home to rest: that is no defeat)
+    expect(b.outcome).not.toBe('gameOver');
     expect(b.wave).toBeGreaterThan(10);
     expect(b.gold).toBeGreaterThan(0);
     expect(events.some((e) => e.type === 'levelUp')).toBe(true);

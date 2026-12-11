@@ -1,3 +1,5 @@
+import type { Item } from '@/data/items';
+import type { Market } from '@/sim/market';
 import type { Adventurer, Aspirant, Fallen, Mode, Place } from '@/sim/types';
 
 // The saved run: what carries from one outing to the next (docs/DISENO.md §4c) — the floor, the party as it is
@@ -24,6 +26,9 @@ export interface SaveData {
   morale?: number;
   /** Potions in the bag (older saves: the starting few). */
   potions?: number;
+  /** Equipment in the bag and the market's prices (older saves: none, base prices). */
+  bag?: Item[];
+  market?: Market;
   savedAt: number;
 }
 
