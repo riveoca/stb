@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.18.1] - 2026-12-11
+
 ### Cambiado
 
 - Botín menos generoso (1 % por monstruo, 20 % por élite) y rarezas altas más raras.
@@ -240,4 +242,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.16.0]: https://github.com/riveoca/stb/compare/v1.15.0...v1.16.0
 [1.17.0]: https://github.com/riveoca/stb/compare/v1.16.0...v1.17.0
 [1.18.0]: https://github.com/riveoca/stb/compare/v1.17.0...v1.18.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.18.0...HEAD
+[1.18.1]: https://github.com/riveoca/stb/compare/v1.18.0...v1.18.1
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.18.1...HEAD

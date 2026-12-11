@@ -43,7 +43,7 @@ Download the installer for the latest version from [Releases](https://github.com
 **Linux (Ubuntu, Debian and derivatives):**
 
 ```bash
-sudo apt install ./STB_1.18.0_amd64.deb
+sudo apt install ./STB_1.18.1_amd64.deb
 ```
 
 Tested on Ubuntu 24.04 with GNOME. Linux only for now.
