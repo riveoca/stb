@@ -331,6 +331,24 @@ el dibujo: cada parte con los colores de su material, el encantamiento como un b
 | Sangre | Cura un 12 % del daño hecho (no a no muertos, espectros ni constructos) |
 | Veneno | ×1,2 contra bestias y humanos; nada contra lo que no tiene sangre |
 
+**Materiales de fantasía** (raros; solo aparecen a partir de cierto piso, y cuanto más alto, más raros):
+
+| Material | Parte | Desde el piso | Efecto |
+|---|---|---|---|
+| Mithril | hoja | 15 | ×1,12 de daño, ×1,4 de durabilidad; bueno contra no muertos y espectros |
+| Adamantita | hoja | 25 | ×1,15 de daño, ×1,8 de durabilidad; parte corazas (×1,4) y constructos |
+| Oricalco | hoja | 35 | ×1,2 de daño; arcanos ×1,3; +10 % de oro |
+| Hierro estelar | hoja | 50 | ×1,28 de daño; espectros y arcanos |
+| Colmillo de dragón | hoja | 70 | ×1,35 de daño; bestias y corazas; flojo contra el fuego |
+| Madera élfica | empuñadura | 15 | golpes un 10 % más seguidos |
+| Mithril | empuñadura | 25 | más durabilidad, algo más rápida y certera |
+| Hueso de dragón | empuñadura | 60 | +8 % de crítico, más durabilidad |
+| Rayo | encantamiento | 20 | contra corazas y constructos; aturde un poco |
+| Luz | encantamiento | 20 | ×1,6 contra no muertos y espectros |
+| Sombra | encantamiento | 30 | +6 % de crítico; bueno contra humanos, malo contra espectros |
+
+En el panel de aspirantes, un arma con alguno de estos lleva la marca **✦ legendaria**.
+
 Cada monstruo tiene su **naturaleza** (bestia, humano, no muerto, espectro, acorazado, constructo, fuego, frío,
 arcano; puede tener dos) y los efectos se multiplican. Los aspirantes genéricos traen un arma de materiales al azar
 (más encantamientos al subir); los únicos, la suya fija. El escudo del paladín es un dibujo de PixelLab sin máscara

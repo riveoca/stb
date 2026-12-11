@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Materiales de fantasía: mithril, adamantita, oricalco, hierro estelar y colmillo de dragón en la hoja; madera
+  élfica, mithril y hueso de dragón en la empuñadura; encantamientos de rayo, luz y sombra. Son raros y solo salen
+  a partir de cierto piso.
+
 ## [1.10.0] - 2026-12-11
 
 ### Añadido

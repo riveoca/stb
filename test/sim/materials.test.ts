@@ -5,7 +5,7 @@ import { makeAdventurer } from '@/sim/party';
 import { makeRng } from '@/sim/rng';
 import { statsOf } from '@/sim/stats';
 import { ALL_FOES } from '@/data/biomes';
-import { BLADES, CHARMS, DRAWN, effectiveness, FOE_NATURE, HILTS, leechOf, makeName, makeOf, RECOLORABLE, rollMake } from '@/data/materials';
+import { BLADES, CHARMS, DRAWN, effectiveness, isFantasy, FOE_NATURE, HILTS, leechOf, makeName, makeOf, RECOLORABLE, rollMake } from '@/data/materials';
 
 // What weapons are made of (src/data/materials.ts, docs/DISENO.md §7b).
 
@@ -65,5 +65,24 @@ describe('materials', () => {
     expect(RECOLORABLE).not.toContain('shield');
     expect(makeName('daggers', { blade: 'plata', hilt: 'cuero', charm: 'fuego' })).toBe('de plata, empuñadura de cuero, de fuego');
     expect(makeName('mace', makeOf('mace', {}))).toBe('de cristal, mango de oro');
+  });
+
+  it('fantasy materials are rare, only up the tower, and better than the plain ones', () => {
+    const rng = makeRng(9);
+    const low = Array.from({ length: 400 }, () => rollMake(rng, 'sword', 5));
+    expect(low.some(isFantasy)).toBe(false);
+    const high = Array.from({ length: 400 }, () => rollMake(rng, 'sword', 90));
+    const share = high.filter(isFantasy).length / high.length;
+    expect(share).toBeGreaterThan(0.1);
+    expect(share).toBeLessThan(0.6);
+    expect(new Set(high.map((m) => m.blade))).toContain('mithril');
+    for (const k of ['mithril', 'adamantita', 'oricalco', 'meteorito', 'dragon'] as const) {
+      expect(BLADES[k].dmg * BLADES[k].dur, k).toBeGreaterThan(BLADES.acero.dmg * BLADES.acero.dur);
+    }
+    const holy = { blade: 'acero', hilt: 'madera', charm: 'luz' } as const;
+    expect(effectiveness(holy, 'revenant')).toBeGreaterThan(1.5);
+    const shadow = makeAdventurer({ id: 's', name: 'S', weapon: 'daggers', make: { blade: 'acero', hilt: 'hierro', charm: 'sombra' } });
+    expect(statsOf(shadow).crit).toBeGreaterThan(statsOf(makeAdventurer({ id: 't', name: 'T', weapon: 'daggers' })).crit);
+    expect(makeName('sword', { blade: 'dragon', hilt: 'elfica', charm: 'rayo' })).toBe('de colmillo de dragón, empuñadura de madera élfica, de rayo');
   });
 });

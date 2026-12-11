@@ -4,7 +4,7 @@ import { requestMet, requestProgress } from '@/sim/aspirants';
 import { levels, MAX_FOOD, START_MORALE } from '@/sim/survival';
 import { lookName, skillOf, UNIQUES, type UniqueKey } from '@/data/heroes';
 import { WEAPONS } from '@/data/weapons';
-import { makeName, makeOf, type Make } from '@/data/materials';
+import { isFantasy, makeName, makeOf, type Make } from '@/data/materials';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
 import { choose, setMode, wait } from '@/sim/decisions';
 import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
@@ -52,6 +52,8 @@ export interface AspirantLine {
   /** Their weapon's make, and how it is said ("de plata, empuñadura de cuero, de fuego"). */
   make: Make;
   makeName: string;
+  /** Whether the weapon has a fantasy material or enchantment (mithril, adamantite…). */
+  fantasy: boolean;
   /** A unique's epithet ("el Cazador de Sombras"); null for a generic. */
   epithet: string | null;
   /** The skill they bring. */
@@ -438,6 +440,7 @@ export class Session {
           lookName: x.unique !== undefined ? '' : lookName(x.look),
           make: makeOf(x.weapon, x.make ?? {}),
           makeName: makeName(x.weapon, makeOf(x.weapon, x.make ?? {})),
+          fantasy: isFantasy(makeOf(x.weapon, x.make ?? {})),
           epithet: x.unique !== undefined ? UNIQUES[x.unique].epithet : null,
           skill: skillOf(x, WEAPONS[x.weapon].skill).name,
           level: x.level,

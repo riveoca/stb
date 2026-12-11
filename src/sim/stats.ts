@@ -1,4 +1,4 @@
-import { BLADES, HILTS, makeOf } from '@/data/materials';
+import { BLADES, CHARMS, HILTS, makeOf } from '@/data/materials';
 import { WEAPONS } from '@/data/weapons';
 import type { Adventurer, TraitKey } from './types';
 
@@ -48,6 +48,7 @@ export function statsOf(a: Adventurer): Stats {
   s.atk *= BLADES[m.blade].dmg;
   s.swingMs *= HILTS[m.hilt].swing;
   s.crit += HILTS[m.hilt].crit;
+  if (m.charm !== undefined) s.crit += CHARMS[m.charm].crit ?? 0;
   for (const t of a.traits) {
     for (const [k, m] of Object.entries(TRAIT_MODS[t]) as [keyof Stats, number][]) s[k] *= m;
   }
