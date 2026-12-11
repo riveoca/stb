@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.6.0] - 2026-12-11
+
 ### Añadido
 
 - Con aspirantes esperando, el lado izquierdo es el lugar de descanso de la zona: la ciudad, un pueblo o un
@@ -87,4 +89,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.3.1]: https://github.com/riveoca/stb/compare/v1.3.0...v1.3.1
 [1.4.0]: https://github.com/riveoca/stb/compare/v1.3.1...v1.4.0
 [1.5.0]: https://github.com/riveoca/stb/compare/v1.4.0...v1.5.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.5.0...HEAD
+[1.6.0]: https://github.com/riveoca/stb/compare/v1.5.0...v1.6.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.6.0...HEAD
