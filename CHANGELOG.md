@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Trampa de pruebas para revivir a los compañeros caídos (menú ☰ → «Trampa: revivir»), solo en desarrollo: la
+  versión publicada mantiene la muerte permanente.
+
 ## [1.2.0] - 2026-12-11
 
 ### Cambiado

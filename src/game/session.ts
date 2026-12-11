@@ -3,7 +3,7 @@ import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
 import { choose, setMode, wait } from '@/sim/decisions';
 import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
-import { startingParty } from '@/sim/party';
+import { makeAdventurer, startingParty } from '@/sim/party';
 import { assessRisk, type RiskLabel } from '@/sim/risk';
 import { statsOf } from '@/sim/stats';
 import type { Adventurer, Battle, Decision, Fallen, Mode, Setting, SimEvent } from '@/sim/types';
@@ -122,6 +122,11 @@ function saveOnClose(): void {
   }
 }
 
+/** Test cheat, only in development builds: the starting companions who fell come back (see Session.reviveFallen). */
+export function reviveFallen(): void {
+  if (import.meta.env.DEV) current()?.reviveFallen();
+}
+
 /** Switch between farm and active mode. */
 export function switchMode(mode: Mode): void {
   current()?.switchMode(mode);
@@ -218,6 +223,34 @@ export class Session {
     useGame.setState({ mode });
     this.took(setMode(this.battle, mode));
     this.publish(useGame.getState().message);
+    this.save();
+  }
+
+  /** Test cheat (development builds only; permadeath stays in the real game): every starting companion missing from
+   *  the party comes back at the level it fell at, its name taken off the monument, and the run starts again in town
+   *  with them (the wave under way, if any, is dropped). */
+  reviveFallen(): void {
+    const b = this.battle;
+    const alive = b.party.filter((a) => a.alive);
+    const monument = useGame.getState().monument;
+    const back = startingParty()
+      .filter((s) => !s.isPlayer && !alive.some((a) => a.id === s.id))
+      .map((s) => {
+        const fell = [...monument].reverse().find((f) => f.name === s.name);
+        return makeAdventurer({ id: s.id, name: s.name, weapon: s.weapon, traits: s.traits, level: fell?.level ?? s.level });
+      });
+    if (back.length === 0) {
+      this.noticeLeft = NOTICE_MS;
+      useGame.setState({ notice: 'Trampa: no falta nadie.' });
+      return;
+    }
+    const names = new Set(back.map((a) => a.name));
+    useGame.setState({ monument: monument.filter((f) => !names.has(f.name)) });
+    b.fallen = [];
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock });
+    this.noticeLeft = NOTICE_MS;
+    useGame.setState({ notice: `Trampa: vuelven ${back.map((a) => a.name).join(' y ')}.` });
+    this.publish(null);
     this.save();
   }
 

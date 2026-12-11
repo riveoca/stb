@@ -1,7 +1,7 @@
 import { floorLevel } from '@/data/foes';
 import { SCENE_NAME } from '@/data/biomes';
 import type { Snapshot } from '@/game/session';
-import { setOut, switchMode } from '@/game/session';
+import { reviveFallen, setOut, switchMode } from '@/game/session';
 import type { RiskLabel } from '@/sim/risk';
 import { isTauri } from '@/platform/tauri';
 import { useEffect, useRef, useState } from 'react';
@@ -163,6 +163,7 @@ export function Actions({ game, onMap, onView, viewIcon, viewTitle, small = fals
               {game.setting === 'ciudad' && <Item icon={iField} label={small ? 'Al campo' : 'Salir al campo'} onClick={() => { setOut(); close(); }} />}
               {game.places.length > 0 && <Item icon={iMap} label="Mapa" n={game.places.length} onClick={() => { onMap(); close(); }} />}
               {onView !== undefined && viewIcon !== undefined && <Item icon={viewIcon} label={viewTitle ?? ''} onClick={() => { close(); onView(); }} />}
+              {import.meta.env.DEV && <Item icon={iSkull} label={small ? 'Revivir' : 'Trampa: revivir'} onClick={() => { reviveFallen(); close(); }} />}
               {isTauri() && <PowerItem short={small} />}
             </>
           )}
