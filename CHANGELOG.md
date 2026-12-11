@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- La barra se descolocaba al volver de la suspensión: un vigilante la devuelve a su sitio al despertar, cuando el
+  sistema la mueve o cambia de escala, y cada pocos segundos.
+
 ## [1.11.0] - 2026-12-11
 
 ### Añadido
