@@ -92,6 +92,17 @@ that keep the party consistent, is in [docs/ARTE.md](docs/ARTE.md).
 ## Versions
 
 [Semantic Versioning](https://semver.org) and [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+| Change | Commit | Version |
+|---|---|---|
+| New feature or system (a mechanic, a panel) | `feat: …` | MINOR (`1.18.1` → `1.19.0`) |
+| **New content** within what already exists (characters, materials, variants, monsters, events) | `feat(contenido): …` | PATCH (`1.18.1` → `1.18.2`) |
+| Bug fix | `fix: …` | PATCH |
+| Breaking change (e.g. saves that no longer load) | `feat!: …` | MAJOR |
+
+Adding content is not a big update: it bumps the patch. This rule applies from v1.18.1 on; earlier versions are not
+renumbered.
+
 Each version's changes are in the [CHANGELOG](CHANGELOG.md). To publish a version:
 
 ```bash

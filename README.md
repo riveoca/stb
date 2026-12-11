@@ -93,6 +93,17 @@ reglas para que el grupo sea coherente, está en [docs/ARTE.md](docs/ARTE.md).
 ## Versiones
 
 [Versionado Semántico](https://semver.org/lang/es/) y [commits convencionales](https://www.conventionalcommits.org/es/v1.0.0/).
+
+| Cambio | Commit | Versión |
+|---|---|---|
+| Función o sistema nuevo (una mecánica, un panel) | `feat: …` | MENOR (`1.18.1` → `1.19.0`) |
+| **Contenido nuevo** dentro de lo que ya existe (personajes, materiales, variantes, monstruos, eventos) | `feat(contenido): …` | PARCHE (`1.18.1` → `1.18.2`) |
+| Arreglo | `fix: …` | PARCHE |
+| Cambio que rompe lo anterior (p. ej. partidas guardadas que ya no cargan) | `feat!: …` | MAYOR |
+
+Añadir contenido no es una actualización grande: sube el parche. La regla rige desde la v1.18.1; las versiones
+anteriores no se renumeran.
+
 Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md). Para publicar una versión:
 
 ```bash
