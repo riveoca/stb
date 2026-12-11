@@ -33,8 +33,8 @@ export const RARITIES: Record<Rarity, RarityDef> = {
   comun: { name: 'común', colour: '#bcc3cf', power: 1, dur: 1, affixes: 0, passive: 0, active: 0, value: 1, weight: 60 },
   pococomun: { name: 'poco común', colour: '#86ab5a', power: 1.15, dur: 1.1, affixes: 1, passive: 0.1, active: 0, value: 2.2, weight: 26 },
   raro: { name: 'raro', colour: '#5a8bc2', power: 1.3, dur: 1.2, affixes: 2, passive: 0.35, active: 0.1, value: 5, weight: 10 },
-  epico: { name: 'épico', colour: '#a879c6', power: 1.5, dur: 1.35, affixes: 3, passive: 0.7, active: 0.35, value: 12, weight: 3.5 },
-  legendario: { name: 'legendario', colour: '#ebb94f', power: 1.8, dur: 1.5, affixes: 3, passive: 1, active: 0.8, value: 30, weight: 0.5 },
+  epico: { name: 'épico', colour: '#a879c6', power: 1.5, dur: 1.35, affixes: 3, passive: 0.7, active: 0.35, value: 12, weight: 2 },
+  legendario: { name: 'legendario', colour: '#ebb94f', power: 1.8, dur: 1.5, affixes: 3, passive: 1, active: 0.8, value: 30, weight: 0.15 },
 };
 export const RARITY_ORDER: Rarity[] = ['comun', 'pococomun', 'raro', 'epico', 'legendario'];
 
@@ -98,7 +98,7 @@ export const basePower = (floor: number): number => 10 + floor * 1.5;
 
 /** A rarity, more likely better on high floors and from elites (`boost` 0…1). */
 export function rollRarity(rng: Rng, floor: number, boost = 0): Rarity {
-  const lift = 1 + floor / 30 + boost * 3;
+  const lift = 1 + floor / 40 + boost;
   const weights = RARITY_ORDER.map((r, i) => RARITIES[r].weight * Math.pow(lift, i));
   let x = next(rng) * weights.reduce((s, w) => s + w, 0);
   for (let i = 0; i < weights.length; i++) {

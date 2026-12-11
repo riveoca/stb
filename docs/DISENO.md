@@ -182,11 +182,12 @@ con su **historia**, su **petición** y su **paciencia**. Caben hasta ocho a la 
 - **Paciencia:** cada uno espera un tiempo que depende de la petición y de su **carácter** (las personalidades de
   los encuentros, `src/data/moods.ts`): el amable espera mucho, el violento y el orgulloso poco. Además reaccionan:
   el cobarde se va si muere alguien del grupo, el orgulloso si el grupo se retira. Si se agota, se marchan.
-- **Unirse cuesta oro:** al cumplirse la petición sale una decisión («¿se une?»): **contratarlo** paga su precio
-  (10 + 5 por nivel; si su petición era oro, ese es su precio). Sin oro para pagarlo, sigue esperando. En modo
-  farmeo se contrata solo si hay sitio.
+- **Reclutar o contratar:** al cumplirse la petición sale una decisión («¿se une?»). Los aspirantes se **reclutan**
+  gratis: se unen por lo que pidieron. Solo se **contrata** (con oro) a los **mercenarios**, los que piden oro: ese
+  es su precio, y sin oro siguen esperando. También se contrata a los PNJ de utilidad (herrería, posada, taberna),
+  que cobran por servicio. En modo farmeo se recluta solo si hay sitio.
 - **Intercambio:** con el grupo lleno (5), la decisión ofrece **cambiarlo por** el miembro de menos nivel (nunca tu
-  personaje), pagando igual. El que sale no se pierde: se queda esperando en la fogata y puede volver. En farmeo el
+  personaje) (el mercenario cobra igual). El que sale no se pierde: se queda esperando en la fogata y puede volver. En farmeo el
   grupo no se deshace solo (pospone).
 - **Más adelante: el gremio.** Se desbloqueará un gremio donde los aspirantes formarán **equipos secundarios**.
   Por eso caben tantos en el descanso. La probabilidad de que vengan y se unan está alta para las pruebas; en el
@@ -310,12 +311,32 @@ extra en la plantilla. Hay **misiones de historia** (fijas) que acompañan la su
 
 ## 7. Botín y equipo
 
-- Ranuras: arma · armadura · accesorio (×2).
-- Rarezas como los aventureros; afijos aleatorios por rareza.
-- El arma decide qué habilidades tiene el aventurero; no se puede equipar un tipo de arma que no sea el suyo.
-- **Durabilidad:** cada pieza se desgasta al combatir y rinde menos al romperse; se repara en la herrería (oro y
-  materiales).
-- Cofres en mazmorras y de jefes; tienda en cada ciudad (inventario según el piso).
+Hecho (`src/data/items.ts`, `src/sim/gear.ts`):
+
+- **Ranuras:** arma · armadura · abalorio. El arma decide quién es el aventurero: solo se equipa un arma de su tipo, y
+  los personajes únicos conservan la suya.
+- **Rarezas:** común, poco común, raro, épico, legendario. Multiplican poder (×1…×1,8) y durabilidad (×1…×1,5),
+  dan 0–3 bonificaciones (daño, defensa, vida, crítico, esquiva, velocidad) y una probabilidad de **pasiva**
+  (Vampirismo, Espinas, Segundo aliento, Certero, Esquivo, Avaricia, Robusto) y de **activa** (Trueno, Plegaria,
+  Barrera, que saltan solas cada pocos golpes). No se dibuja: se nota en números, probabilidades y daño. Lo que sí se
+  dibuja son los materiales del arma (`game/looks.ts`); la armadura no cambia el sprite (haría falta arte por pieza).
+- **Botín:** 1 % por monstruo, 20 % por élite (y mejor rareza). Las rarezas altas salen más arriba en la torre. Va a
+  la bolsa si cabe; el grupo se pone solo lo que es claramente mejor y guarda lo que se quita.
+- **Durabilidad:** arma y armadura se desgastan en combate y rinden menos rotas (25 %); la herrería las repara.
+- **Tienda (ciudad):** vende lo que sobra de la bolsa (al 40 %, según desgaste) y compra armadura o abalorio a quien
+  no tenga, solo si el oro da para 5 veces su precio.
+
+## 7c. Dinero y mercado
+
+Hecho (`src/sim/market.ts`). Todo se paga en oro con una tabla de precios base del piso 1 (ración 2, poción 10,
+punto de reparación 0,5, noche de posada 6 por persona; el equipo según su poder y rareza) que sube un **15 % por
+piso**. Encima, cada mercancía tiene un **índice** (1 = su precio normal, entre 0,6 y 1,8):
+
+- comprar mucho de algo lo **encarece** (inflación); vender mucho lo **abarata** (deflación);
+- cada amanecer los índices vuelven un poco a 1 y oscilan algo;
+- a veces hay noticias (mala cosecha, caravana de armeros, feria…) que mueven un índice de golpe.
+
+El panel de inventario muestra cómo está cada mercancía frente a su precio normal.
 
 ## 7b. Fabricación
 

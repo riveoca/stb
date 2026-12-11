@@ -12,8 +12,8 @@ import type { Adventurer, Battle, Foe, Gear, SimEvent } from './types';
 // change the numbers (sim/stats), the odds and the blows (sim/battle), never the drawing — the weapon's materials do.
 
 /** Chance a monster leaves a piece of equipment (an elite, much more and better). */
-const DROP_CHANCE = 0.03;
-const ELITE_DROP_CHANCE = 0.4;
+const DROP_CHANCE = 0.01;
+const ELITE_DROP_CHANCE = 0.2;
 /** The shop sells someone a piece they lack only when the purse holds this many times its price. */
 const SHOP_MARGIN = 5;
 
@@ -111,7 +111,7 @@ export function dropLoot(b: Battle, foe: Foe, events: SimEvent[]): void {
   const slot: Slot = pick(b.lootRng, ['arma', 'arma', 'armadura', 'abalorio'] as Slot[]);
   // weapons of the kinds the party carries
   const kinds = alive(b).map((a) => a.weapon);
-  const it = rollItem(b.lootRng, b.floor, slot, { weapon: pick(b.lootRng, kinds.length > 0 ? kinds : ['sword']), boost: foe.elite ? 0.5 : 0 });
+  const it = rollItem(b.lootRng, b.floor, slot, { weapon: pick(b.lootRng, kinds.length > 0 ? kinds : ['sword']), boost: foe.elite ? 0.3 : 0 });
   if (bagUsed(b) >= BAG_SLOTS) {
     events.push({ type: 'survival', what: 'errand', text: `Queda ${it.name} en el suelo: la bolsa está llena.` });
     return;
