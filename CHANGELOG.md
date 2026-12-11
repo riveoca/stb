@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.18.0] - 2026-12-11
+
 ### Añadido
 
 - Inventario en la vista ampliada (menú → Inventario): estadísticas y piezas de cada personaje en el color de su
@@ -228,4 +230,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.15.0]: https://github.com/riveoca/stb/compare/v1.14.0...v1.15.0
 [1.16.0]: https://github.com/riveoca/stb/compare/v1.15.0...v1.16.0
 [1.17.0]: https://github.com/riveoca/stb/compare/v1.16.0...v1.17.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.17.0...HEAD
+[1.18.0]: https://github.com/riveoca/stb/compare/v1.17.0...v1.18.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.18.0...HEAD
