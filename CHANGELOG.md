@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.13.0] - 2026-12-11
+
 ### Añadido
 
 - Carita con el estado del grupo en la barra compacta (😄 felices, 🙂 bien, 🥱 cansados, 😫 hambre, 😰 tensos,
@@ -162,4 +164,5 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.11.0]: https://github.com/riveoca/stb/compare/v1.10.0...v1.11.0
 [1.11.1]: https://github.com/riveoca/stb/compare/v1.11.0...v1.11.1
 [1.12.0]: https://github.com/riveoca/stb/compare/v1.11.1...v1.12.0
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.12.0...HEAD
+[1.13.0]: https://github.com/riveoca/stb/compare/v1.12.0...v1.13.0
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.13.0...HEAD
