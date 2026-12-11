@@ -1,3 +1,4 @@
+import { BLADES, HILTS, makeOf } from '@/data/materials';
 import { WEAPONS } from '@/data/weapons';
 import type { Adventurer, TraitKey } from './types';
 
@@ -42,6 +43,11 @@ export function statsOf(a: Adventurer): Stats {
     crit: w.crit,
     dodge: w.dodge,
   };
+  // the weapon's materials: the blade hits harder or softer, the hilt handles faster or slower, and helps crits
+  const m = makeOf(a.weapon, a.gear);
+  s.atk *= BLADES[m.blade].dmg;
+  s.swingMs *= HILTS[m.hilt].swing;
+  s.crit += HILTS[m.hilt].crit;
   for (const t of a.traits) {
     for (const [k, m] of Object.entries(TRAIT_MODS[t]) as [keyof Stats, number][]) s[k] *= m;
   }

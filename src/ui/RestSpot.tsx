@@ -1,5 +1,6 @@
 import figsJson from '@/assets/figs/figs.json';
 import { spriteOf } from '@/game/Strip';
+import { lookUrl } from '@/game/looks';
 import type { AspirantLine } from '@/game/session';
 import type { WeaponKind } from '@/data/weapons';
 import type { RestKind } from '@/data/biomes';
@@ -45,11 +46,13 @@ function Decor({ kind }: { kind: RestKind }): React.JSX.Element {
   return <Prop url={signUrl} x={kind === 'ciudad' ? 64 : 46} w={32} h={40} />;
 }
 
+const WEAPON_WORD: Record<string, string> = { sword: 'espada', shield: 'escudo', rapier: 'estoque', daggers: 'dagas', mace: 'maza' };
+
 const CSS = `@keyframes stb-idle { to { background-position-x: var(--end); } }`;
 
-function Figure({ name, x, title, onClick, waiting = false }: { name: string; x: number; title?: string; onClick?: () => void; waiting?: boolean }): React.JSX.Element | null {
+function Figure({ name, x, title, onClick, waiting = false, src }: { name: string; x: number; title?: string; onClick?: () => void; waiting?: boolean; src?: string | null }): React.JSX.Element | null {
   const f = FIGS[name];
-  const url = sheetUrl(name);
+  const url = src ?? sheetUrl(name);
   const idle = f?.anims.idle;
   if (f === undefined || url === undefined || idle === undefined) return null;
   const total = idle.ms.reduce((s, m) => s + m, 0);
@@ -92,9 +95,10 @@ export function RestSpot({ aspirants, kind, onOpen }: { aspirants: AspirantLine[
           <div key={a.id}>
             <Figure
               name={spriteOf({ weapon: a.weapon as WeaponKind, look: a.look })}
+              src={lookUrl(spriteOf({ weapon: a.weapon as WeaponKind, look: a.look }), a.weapon as WeaponKind, a.make)}
               waiting
               x={x}
-              title={`${a.name}${a.epithet !== null ? `, ${a.epithet}` : ''} (nivel ${a.level}, ${a.mood}, ${a.skill}): «${a.request}»${a.met ? ' — cumplido' : ''}`}
+              title={`${a.name}${a.epithet !== null ? `, ${a.epithet}` : ''} (${WEAPON_WORD[a.weapon] ?? a.weapon} ${a.makeName}; nivel ${a.level}, ${a.mood}, ${a.skill}): «${a.request}»${a.met ? ' — cumplido' : ''}`}
               onClick={onOpen}
             />
             <div style={{ position: 'absolute', left: x - 9, top: 4, width: 18, height: 4, background: '#14101c', pointerEvents: 'none' }}>

@@ -7,6 +7,13 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Armas hechas de materiales por partes: la hoja (o la cabeza de la maza) y la empuñadura (o el mango) tienen cada
+  una su material, que cambia el daño, la durabilidad, el manejo y contra qué monstruos va mejor, y un
+  encantamiento opcional. El dibujo lo muestra. Los monstruos tienen naturaleza (bestia, no muerto, espectro,
+  acorazado…).
+
 ## [1.9.0] - 2026-12-11
 
 ### Añadido

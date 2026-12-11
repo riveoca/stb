@@ -1,3 +1,4 @@
+import { rollMake } from '@/data/materials';
 import { ALT_SKILLS, LOOKS, UNIQUE_CHANCE, UNIQUES, type UniqueDef } from '@/data/heroes';
 import { FAVOR_STORIES, GREED, PATIENCE, REQUESTS, STORIES, type RequestKind } from '@/data/aspirants';
 import { BIOME_FOES } from '@/data/biomes';
@@ -106,6 +107,7 @@ export function arriveUnique(b: Battle, u: UniqueDef, events: SimEvent[]): Aspir
     askIn: 0,
     look: u.sprite,
     unique: u.key,
+    make: { ...u.make },
   };
   b.aspirants.push(x);
   events.push({ type: 'aspirant', who: x.id, what: 'came', text: `${u.name}, ${u.epithet}, espera en la fogata: «${u.request.text}»` });
@@ -134,8 +136,9 @@ export function arrive(b: Battle, events: SimEvent[]): Aspirant {
     id,
     name,
     weapon,
-    // a generic: one of the weapon's looks and one of its two skills
+    // a generic: one of the weapon's looks, a weapon of its own make, and one of its two skills
     look: pick(b.aspRng, LOOKS[weapon]),
+    make: rollMake(b.aspRng, weapon, b.floor),
     skill: chance(b.aspRng, 0.5) ? ALT_SKILLS[weapon].key : WEAPONS[weapon].skill.key,
     level,
     traits: trait === null ? [] : [trait],
@@ -199,7 +202,7 @@ export function applyAspirant(b: Battle, d: Decision, key: string, events: SimEv
     return;
   }
   if (x.request.kind === 'gold') b.gold -= x.request.need;
-  const a = makeAdventurer({ id: x.id, name: x.name, weapon: x.weapon, level: x.level, traits: x.traits, look: x.look, skill: x.skill, unique: x.unique });
+  const a = makeAdventurer({ id: x.id, name: x.name, weapon: x.weapon, level: x.level, traits: x.traits, look: x.look, skill: x.skill, unique: x.unique, ...(x.make !== undefined ? { make: x.make } : {}) });
   b.party.push(a);
   b.aspirants = b.aspirants.filter((y) => y.id !== x.id);
   events.push({ type: 'joined', who: a.id });

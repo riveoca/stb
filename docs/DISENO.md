@@ -300,6 +300,42 @@ La **herrería** de cada ciudad convierte lo farmeado en equipo. Es la forma pri
 - **Calidad** del resultado con algo de azar (rareza y afijos), mejor con mejores componentes.
 - Desmontar equipo devuelve parte de los componentes.
 
+### De qué está hecha un arma (ya en el juego)
+
+Un arma tiene **dos partes**, cada una de su material (`src/data/materials.ts`): la **hoja** (en la maza, la
+**cabeza**) y la **empuñadura** (en la maza, el **mango**). Encima puede llevar un **encantamiento**. Todo se ve en
+el dibujo: cada parte con los colores de su material, el encantamiento como un brillo en el filo
+(`src/game/looks.ts`, con la máscara de partes que hace `tools/pixel/pack_heroes.py`).
+
+| Hoja / cabeza | Daño | Durabilidad | Bueno contra |
+|---|---|---|---|
+| Hierro | ×0,92 | ×0,9 | — (barato y común) |
+| Acero | ×1 | ×1 | acorazados ×1,15 |
+| Plata | ×0,95 | ×0,85 | no muertos y espectros ×1,4 |
+| Oro | ×0,85 | ×0,7 | espectros ×1,15; +15 % de oro de lo que mata |
+| Obsidiana | ×1,18 | ×0,6 | bestias ×1,2; se mella contra acorazados (×0,75) |
+| Cristal | ×1,05 | ×0,75 | criaturas arcanas ×1,35, espectros ×1,15 |
+
+| Empuñadura / mango | Durabilidad | Manejo |
+|---|---|---|
+| Madera | ×1 | — |
+| Cuero | ×1 | golpes un 5 % más seguidos |
+| Hueso | ×0,9 | +4 % de crítico |
+| Hierro | ×1,2 | golpes un 4 % más lentos |
+| Oro | ×0,85 | +2 % de crítico, +5 % de oro |
+
+| Encantamiento | Efecto |
+|---|---|
+| Fuego | ×1,1; más contra bestias, no muertos y el frío; la mitad contra el fuego |
+| Hielo | ×1,05; retrasa el siguiente golpe del enemigo; bueno contra el fuego, malo contra el frío |
+| Sangre | Cura un 12 % del daño hecho (no a no muertos, espectros ni constructos) |
+| Veneno | ×1,2 contra bestias y humanos; nada contra lo que no tiene sangre |
+
+Cada monstruo tiene su **naturaleza** (bestia, humano, no muerto, espectro, acorazado, constructo, fuego, frío,
+arcano; puede tener dos) y los efectos se multiplican. Los aspirantes genéricos traen un arma de materiales al azar
+(más encantamientos al subir); los únicos, la suya fija. El escudo del paladín es un dibujo de PixelLab sin máscara
+de partes: de momento queda como está dibujado.
+
 ---
 
 ## 8. Interfaz (siempre en la barra de tareas)

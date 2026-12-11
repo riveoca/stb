@@ -185,7 +185,7 @@ describe('generic and unique characters', () => {
       for (const look of looks) expect(figs, `${weapon}: ${look}`).toHaveProperty(look);
       for (const look of looks.slice(1)) expect(lookName(look), look).not.toBe('');
     }
-    expect(lookName('hero_daggers_fuego')).toBe('de fuego');
+    expect(lookName('hero_shield_castano_roja')).toBe('armadura roja');
     expect(figs).toHaveProperty(UNIQUES.cazador.sprite);
   });
 

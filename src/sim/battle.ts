@@ -1,3 +1,4 @@
+import { CHARMS, effectiveness, goldOf, leechOf, makeOf } from '@/data/materials';
 import { skillOf, type UniqueKey } from '@/data/heroes';
 import {
   atkMult,
@@ -319,17 +320,24 @@ function strike(b: Battle, a: Adventurer, atk: number, events: SimEvent[]): void
   if (foe === undefined) return;
   const s = statsOf(a);
   const crit = chance(b.rng, s.crit);
-  const dmg = Math.max(1, Math.round(mitigate(atk * modOf(b, 'atk') * atkMult(b, a), foe.def) * range(b.rng, 0.9, 1.1) * (crit ? CRIT_MULT : 1)));
+  // what the weapon is made of, against what this foe is (data/materials)
+  const make = makeOf(a.weapon, a.gear);
+  const dmg = Math.max(1, Math.round(mitigate(atk * modOf(b, 'atk') * atkMult(b, a) * effectiveness(make, foe.kind), foe.def) * range(b.rng, 0.9, 1.1) * (crit ? CRIT_MULT : 1)));
   foe.hp -= dmg;
   a.gear.durability = Math.max(0, a.gear.durability - WEAR_GIVE);
   events.push({ type: 'hit', from: a.id, to: foe.id, dmg, crit });
-  if (foe.hp <= 0) foeDown(b, foe, events);
+  // ice slows the foe's next blow; blood heals the wielder
+  if (make.charm !== undefined) foe.swing += CHARMS[make.charm].slow ?? 0;
+  const leech = Math.round(dmg * leechOf(make, foe.kind));
+  if (leech > 0) a.hp = Math.min(statsOf(a).maxHp, a.hp + leech);
+  if (foe.hp <= 0) foeDown(b, foe, events, goldOf(make));
 }
 
-function foeDown(b: Battle, foe: Foe, events: SimEvent[]): void {
+function foeDown(b: Battle, foe: Foe, events: SimEvent[], goldMult = 1): void {
   b.foes = b.foes.filter((f) => f.id !== foe.id);
-  b.gold += foe.gold;
-  events.push({ type: 'foeDown', foe: foe.id, xp: foe.xp, gold: foe.gold });
+  const gold = Math.round(foe.gold * goldMult);
+  b.gold += gold;
+  events.push({ type: 'foeDown', foe: foe.id, xp: foe.xp, gold });
   aspirantsFoeDown(b, foe);
   survivalFoeDown(b, foe, events);
   const alive = b.party.filter((a) => a.alive);

@@ -36,9 +36,10 @@ HEIGHT = 42  # px from the top of the head to the soles, in the strip
 #           'cast' staff
 #   shield  (bash) polygon of the shield, a piece of its own; shield_hole the box behind it filled in when it moves
 #   gem     (cast) the staff's crystal, where the spell lights up
-#   blade2  a second blade held by the body (box), recoloured with the weapon's look
+#   blade2  a second blade held by the body (box), part of the weapon's blade
+#   hilt    box of the hilt (the crossguard; the mace's shaft): the weapon's second part (game/looks.ts)
 RIGS = {
-    'hero_sword': dict(src='swordsman', flip=False, swing='combo',
+    'hero_sword': dict(src='swordsman', flip=False, swing='combo', hilt=(36, 108, 54, 126),
                        arm=[(0, 158), (40, 112), (48, 106), (58, 100), (66, 108), (62, 128), (50, 132), (14, 172), (0, 172)],
                        pivot=(60, 104), torso=(48, 86, 122, 150), leg_y=148, cx=85, lx=50, rx=120),
     'hero_shield': dict(src='paladin', flip=False, swing='bash',
@@ -46,13 +47,13 @@ RIGS = {
                         shield_hole=(90, 76, 112, 140),
                         arm=[(0, 164), (0, 176), (12, 176), (52, 134), (62, 118), (62, 98), (48, 94), (36, 104), (34, 126)],
                         pivot=(54, 100), torso=(46, 84, 100, 150), leg_y=150, cx=82, lx=44, rx=118),
-    'hero_rapier': dict(src='ninja', flip=False, swing='dash', blade2=(108, 112, 142, 148),
+    'hero_rapier': dict(src='ninja', flip=False, swing='dash', blade2=(108, 112, 142, 148), hilt=(34, 116, 44, 128),
                         arm=[(0, 150), (0, 168), (12, 168), (48, 130), (58, 114), (58, 96), (44, 96), (32, 108), (28, 124)],
                         pivot=(52, 100), torso=(50, 86, 108, 150), leg_y=150, cx=80, lx=48, rx=106),
-    'hero_daggers': dict(src='assassin', flip=False, swing='flurry',
+    'hero_daggers': dict(src='assassin', flip=False, swing='flurry', hilt=(110, 116, 122, 128),
                          arm=[(98, 98), (112, 102), (120, 118), (144, 140), (144, 154), (132, 154), (112, 136), (98, 126)],
                          pivot=(104, 104), torso=(50, 90, 108, 148), leg_y=148, cx=78, lx=44, rx=110),
-    'hero_mace': dict(src='priestess', flip=False, swing='cast', gem=(119, 42),
+    'hero_mace': dict(src='priestess', flip=False, swing='cast', gem=(119, 42), hilt=(104, 58, 124, 140),
                       arm=[(100, 18), (140, 18), (140, 62), (118, 62), (113, 96), (113, 118), (107, 174), (99, 174), (99, 118), (95, 104), (98, 62)],
                       pivot=(105, 106), torso=(56, 86, 104, 150), leg_y=152, cx=72, lx=48, rx=100),
 }
@@ -218,75 +219,95 @@ class Puppet:
         return out
 
 
-# The weapon's materials and effects (docs/DISENO.md §4b-ter): each a ramp, darkest to lightest, laid over the
-# blade (or the staff's head) by lightness, so the shading stays as drawn. The base drawing is plain steel.
-WEAPON_LOOKS = {
-    'oro': ['#7d4526', '#a96628', '#d08f34', '#ebb94f', '#f8dc84', '#fff4c6'],
-    'obsidiana': ['#0b0d17', '#151a2b', '#1c1830', '#2a1f3d', '#45294f', '#673d94'],
-    'cristal': ['#213268', '#2e4a88', '#3f68a6', '#5a8bc2', '#82b0da', '#b4d4ee'],
-    'fuego': ['#8f2433', '#dc5f48', '#f08a62', '#ebb94f', '#f8dc84', '#fff4c6'],
-    'hielo': ['#3f68a6', '#5a8bc2', '#82b0da', '#b4d4ee', '#d9f1e3', '#f8f2e4'],
-    'sangre': ['#3d1427', '#63192e', '#8f2433', '#bb3a3a', '#dc5f48'],
-    'veneno': ['#1d3f33', '#2a573b', '#3f7343', '#5e8f4b', '#86ab5a', '#b3c873'],
-}
+# The weapon's two parts (docs/DISENO.md §7b), each of its own material: the game paints them (game/looks.ts) from
+# a mask per hero, figs/masks/<hero>.png, red where the blade (the mace's head) is and green where the hilt (the
+# mace's shaft) is. The mask is found by drawing the hero twice, once with the parts painted in marker colours, and
+# keeping what changed: so it matches every frame of the sheet, pixel for pixel.
+MARK_BLADE = ['#241446', '#371e62', '#4d2b7c', '#673d94', '#8556ad', '#a879c6', '#cba2dd']
+MARK_HILT = ['#1d3f33', '#2a573b', '#3f7343', '#5e8f4b', '#86ab5a', '#b3c873']
 
 
-def weapon_pixels(p: 'Puppet', rig: dict) -> list[tuple[int, int]]:
-    """The weapon in the arm piece: what lies past the hand (not skin); for a staff, its head around the crystal."""
+def _hsv(c):
     import colorsys
+    return colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
+
+
+def _skin(c) -> bool:
+    h, s_, v = _hsv(c)
+    return h <= 0.12 and 0.15 < s_ < 0.6 and v > 0.55
+
+
+def weapon_parts(p: 'Puppet', rig: dict) -> tuple[list, list]:
+    """The arm piece's blade pixels and hilt pixels."""
     px = p.arm.load()
     W, H = p.arm.size
-    out = []
+    ox, oy = p.offset
+    hx0, hy0, hx1, hy1 = rig['hilt']
+    blade, hilt = [], []
     for y in range(H):
         for x in range(W):
-            r, g, b, a = px[x, y]
-            if a < 100:
+            c = px[x, y]
+            if c[3] < 100 or _skin(c):
                 continue
-            if 'gem' in rig:
-                if math.hypot(x - p.gem[0], y - p.gem[1]) > p.reach * 0.3:
+            h, s_, v = _hsv(c)
+            if hx0 + ox <= x < hx1 + ox and hy0 + oy <= y < hy1 + oy:
+                gold = 0.05 < h < 0.17 and s_ > 0.3
+                if ('gem' in rig and gold) or ('gem' not in rig and v > 0.4):
+                    hilt.append((x, y))
                     continue
-            elif math.hypot(x - p.pivot[0], y - p.pivot[1]) <= p.reach * 0.42:
-                continue
-            h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            if h <= 0.12 and 0.15 < s_ < 0.6 and v > 0.55:  # skin
-                continue
-            out.append((x, y))
-    return out
+            if 'gem' in rig:
+                if math.hypot(x - p.gem[0], y - p.gem[1]) <= p.reach * 0.3:
+                    blade.append((x, y))
+            elif math.hypot(x - p.pivot[0], y - p.pivot[1]) > p.reach * 0.42 and s_ < 0.35:
+                blade.append((x, y))
+    return blade, hilt
 
 
-def with_weapon(p: 'Puppet', rig: dict, ramp: list[str]) -> 'Puppet':
-    """A copy of the puppet whose weapon is made of `ramp` (see WEAPON_LOOKS)."""
-    import copy
-    q = copy.copy(p)
-    q.arm = p.arm.copy()
-    px = q.arm.load()
-    pts = weapon_pixels(p, rig)
+def _paint(im: Image.Image, pts: list, ramp: list[str]) -> None:
+    px = im.load()
+    if not pts:
+        return
     lum = {pt: 0.3 * px[pt][0] + 0.59 * px[pt][1] + 0.11 * px[pt][2] for pt in pts}
     lo, hi = min(lum.values()), max(lum.values())
     cols = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in ramp]
     for pt in pts:
         t = (lum[pt] - lo) / max(1.0, hi - lo)
         px[pt] = cols[min(len(cols) - 1, int(t * len(cols)))] + (px[pt][3],)
+
+
+def marked(p: 'Puppet', rig: dict) -> 'Puppet':
+    """A copy of the puppet with the weapon's parts in marker colours."""
+    import copy
+    q = copy.copy(p)
+    q.arm = p.arm.copy()
+    blade, hilt = weapon_parts(p, rig)
+    _paint(q.arm, blade, MARK_BLADE)
+    _paint(q.arm, hilt, MARK_HILT)
     if 'blade2' in rig:
-        # the other hand's blade: the steel greys in its box (the hilt's browns and the skin stay)
-        import colorsys
         q.upper = p.upper.copy()
         up = q.upper.load()
         x0, y0, x1, y1 = rig['blade2']
         ox, oy = p.offset
-        steel = []
-        for y in range(y0 + oy, y1 + oy):
-            for x in range(x0 + ox, x1 + ox):
-                r, g, b, a = up[x, y]
-                if a > 100 and colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[1] < 0.3 and (r + g + b) / 3 > 70:
-                    steel.append((x, y))
-        if steel:
-            l2 = {pt: 0.3 * up[pt][0] + 0.59 * up[pt][1] + 0.11 * up[pt][2] for pt in steel}
-            lo2, hi2 = min(l2.values()), max(l2.values())
-            for pt in steel:
-                t = (l2[pt] - lo2) / max(1.0, hi2 - lo2)
-                up[pt] = cols[min(len(cols) - 1, int(t * len(cols)))] + (up[pt][3],)
+        steel = [(x, y) for y in range(y0 + oy, y1 + oy) for x in range(x0 + ox, x1 + ox)
+                 if up[x, y][3] > 100 and _hsv(up[x, y])[1] < 0.3 and sum(up[x, y][:3]) / 3 > 70]
+        _paint(q.upper, steel, MARK_BLADE)
     return q
+
+
+def parts_mask(base: Image.Image, mark: Image.Image) -> Image.Image:
+    """Red where the marked sheet's blade differs from the base, green where its hilt does."""
+    out = Image.new('RGBA', base.size, (0, 0, 0, 0))
+    a, b, o = base.load(), mark.load(), out.load()
+    for y in range(base.height):
+        for x in range(base.width):
+            if a[x, y] == b[x, y] or b[x, y][3] == 0:
+                continue
+            h, s_, v = _hsv(b[x, y])
+            if 0.6 < h < 0.9:
+                o[x, y] = (255, 0, 0, 255)
+            elif 0.15 < h < 0.45:
+                o[x, y] = (0, 255, 0, 255)
+    return out
 
 
 def shift(im: Image.Image, d: tuple[float, float]) -> Image.Image:
@@ -595,9 +616,10 @@ def main() -> None:
             continue
         base, base_shut = Puppet(rig), Puppet(rig, shut=True)
         jobs.append((name, rig, base, base_shut))
-        # the generic looks: the same hero with the weapon in another material or effect (data/heroes LOOKS)
-        for look, ramp in WEAPON_LOOKS.items():
-            jobs.append((f'{name}_{look}', rig, with_weapon(base, rig, ramp), with_weapon(base_shut, rig, ramp)))
+        # the same hero with the weapon's parts marked, for the parts mask (written below, not a sheet of its own)
+        if 'hilt' in rig:
+            jobs.append((f'{name}.mask', rig, marked(base, rig), marked(base_shut, rig)))
+    built = {}
     for name, rig, p, shut in jobs:
         scale = HEIGHT / (p.feet - p.top)
         root_x = p.size[0] / 2
@@ -616,6 +638,13 @@ def main() -> None:
                 for i, f in enumerate(frames):
                     dbg.alpha_composite(f, (i * p.size[0], r * p.size[1]))
             dbg.save(os.path.join('/tmp', f'dbg_{name}.png') if len(args) < 2 else os.path.join(args[1], f'dbg_{name}.png'))
+        if name.endswith('.mask'):
+            hero = name.removesuffix('.mask')
+            os.makedirs(os.path.join(FIGS, 'masks'), exist_ok=True)
+            parts_mask(built[hero], sheet).save(os.path.join(FIGS, 'masks', f'{hero}.png'), optimize=True)
+            print(hero, 'parts mask')
+            continue
+        built[name] = sheet
         sheet.save(os.path.join(FIGS, f'{name}.png'))
         defs[name] = entry
         print(name, {a: e['n'] for a, e in entry['anims'].items()}, 'scale %.3f' % scale)

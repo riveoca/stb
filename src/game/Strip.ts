@@ -4,6 +4,8 @@ import { Session, useGame } from './session';
 import { isCompactView } from '@/platform/viewMode';
 import { ALL_FOES } from '@/data/biomes';
 import type { WeaponKind } from '@/data/weapons';
+import { makeOf, type Make } from '@/data/materials';
+import { lookCanvas, preloadLooks } from './looks';
 import { statsOf } from '@/sim/stats';
 import { requestMet } from '@/sim/aspirants';
 import type { SimEvent } from '@/sim/types';
@@ -166,6 +168,9 @@ export async function createStrip(): Promise<StripHandle> {
       sheets.set(path.replace(/^.*\/(.+)\.png$/, '$1'), tex);
     }),
   );
+  await preloadLooks();
+  /** Sheets with a weapon in other materials (game/looks), one texture per make. */
+  const looked = new Map<string, Texture>();
   const props = new Map<string, Texture>();
   await Promise.all(
     Object.entries(propUrls).map(async ([path, url]) => {
@@ -227,6 +232,20 @@ export async function createStrip(): Promise<StripHandle> {
     const sheet = sheets.get(sprite);
     return def && sheet ? new FigView(def, sheet, tint) : null;
   };
+  /** A hero drawn with their weapon in its own materials (as drawn when it needs no repainting). */
+  const heroFig = (sprite: string, weapon: WeaponKind, make: Make, tint?: number): FigView | null => {
+    const canvas = lookCanvas(sprite, weapon, make);
+    const def = FIGS[sprite];
+    if (canvas === null || def === undefined) return makeFig(sprite, tint);
+    const key = `${sprite}|${make.blade}|${make.hilt}|${make.charm ?? ''}`;
+    let tex = looked.get(key);
+    if (tex === undefined) {
+      tex = Texture.from(canvas);
+      tex.source.scaleMode = 'nearest';
+      looked.set(key, tex);
+    }
+    return new FigView(def, tex, tint);
+  };
 
   /** Keep one view per adventurer in the party: new recruits appear, those who left go. */
   const syncParty = (): void => {
@@ -238,7 +257,7 @@ export async function createStrip(): Promise<StripHandle> {
     }
     for (const a of session.battle.party) {
       if (heroes.has(a.id)) continue;
-      const v = makeFig(spriteOf(a), HERO_LOOK[a.weapon].tint);
+      const v = heroFig(spriteOf(a), a.weapon, makeOf(a.weapon, a.gear), HERO_LOOK[a.weapon].tint);
       if (v === null) continue;
       heroes.set(a.id, v);
       world.addChild(v.sprite);
@@ -269,7 +288,7 @@ export async function createStrip(): Promise<StripHandle> {
     }
     for (const x of session.battle.aspirants) {
       if (waiting.has(x.id)) continue;
-      const v = makeFig(spriteOf(x));
+      const v = heroFig(spriteOf(x), x.weapon, makeOf(x.weapon, x.make ?? {}));
       if (v === null) continue;
       // waiting, not fighting: a little greyer, so they read as idle
       const grey = new ColorMatrixFilter();

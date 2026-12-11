@@ -1,3 +1,4 @@
+import type { BladeKey, CharmKey, HiltKey, Make } from '@/data/materials';
 import type { UniqueKey } from '@/data/heroes';
 import type { Biome } from '@/data/biomes';
 import type { RequestKind } from '@/data/aspirants';
@@ -19,6 +20,10 @@ export interface Gear {
   /** Wear: at 0 the gear is broken and gives much less (docs/DISENO.md §7). */
   durability: number;
   maxDurability: number;
+  /** What the weapon is made of (data/materials): missing = as the weapon is drawn. */
+  blade?: BladeKey;
+  hilt?: HiltKey;
+  charm?: CharmKey;
 }
 
 export interface Adventurer {
@@ -161,6 +166,8 @@ export interface Aspirant {
   mood: Mood;
   /** Who they are and why they want to join. */
   story: string;
+  /** What their weapon is made of (data/materials). */
+  make?: Make;
   /** Generic: which of the weapon's looks (data/heroes LOOKS) and which of its two skills. Unique: who they are. */
   look?: string;
   skill?: string;

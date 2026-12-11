@@ -1,3 +1,4 @@
+import type { Make } from './materials';
 import type { WeaponKind, WeaponSkill } from './weapons';
 import type { Mood } from './moods';
 import type { TraitKey } from '@/sim/types';
@@ -8,33 +9,18 @@ import type { TraitKey } from '@/sim/types';
 // - Unique: one particular person, built on a character we like. Only one exists: fixed look, character, skills
 //   and story; never a variant, never twice in a run (in the party, waiting, or fallen — the dead stay dead).
 
-/** A weapon's materials and effects (tools/pixel/pack_heroes.py WEAPON_LOOKS), and how each is said. */
-const WEAPON_LOOK_NAME = {
-  oro: 'de oro',
-  obsidiana: 'de obsidiana',
-  cristal: 'de cristal',
-  fuego: 'de fuego',
-  hielo: 'de hielo',
-  sangre: 'de sangre',
-  veneno: 'con veneno',
-} as const;
 /** The paladin's variants are his colours (tools/pixel/variants.py): the armour's is the one worth saying. */
 const ARMOUR_NAME: Record<string, string> = { roja: 'armadura roja', negra: 'armadura negra', blanca: 'armadura blanca', verde: 'armadura verde', morada: 'armadura morada', azul: 'armadura azul' };
 
-function weaponLooks(base: string): string[] {
-  return [base, ...Object.keys(WEAPON_LOOK_NAME).map((k) => `${base}_${k}`)];
-}
-
-/** How a look is said after the weapon ("de fuego", "armadura roja"), or '' for a base drawing or a unique's. */
+/** How a look is said ("armadura roja"), or '' for a base drawing or a unique's. The others' weapons are told by
+ *  what they are made of (data/materials makeName). */
 export function lookName(look: string | undefined): string {
-  if (look === undefined) return '';
-  const last = look.split('_').at(-1) ?? '';
-  if (last in WEAPON_LOOK_NAME) return WEAPON_LOOK_NAME[last as keyof typeof WEAPON_LOOK_NAME];
-  return look.startsWith('hero_shield_') ? (ARMOUR_NAME[last] ?? '') : '';
+  if (look === undefined || !look.startsWith('hero_shield_')) return '';
+  return ARMOUR_NAME[look.split('_').at(-1) ?? ''] ?? '';
 }
 
 /** The sheets a generic adventurer of each weapon can look like (the first is the base drawing): the paladin's
- *  colours (tools/pixel/variants.py), the others' weapon in another material or effect (tools/pixel/pack_heroes.py). */
+ *  colours (tools/pixel/variants.py). The others vary by their weapon's materials (data/materials, game/looks). */
 export const LOOKS: Record<WeaponKind, string[]> = {
   shield: [
     'hero_shield',
@@ -45,10 +31,10 @@ export const LOOKS: Record<WeaponKind, string[]> = {
     'hero_shield_rosa_morada',
     'hero_shield_negro_azul',
   ],
-  sword: weaponLooks('hero_sword'),
-  rapier: weaponLooks('hero_rapier'),
-  daggers: weaponLooks('hero_daggers'),
-  mace: weaponLooks('hero_mace'),
+  sword: ['hero_sword'],
+  rapier: ['hero_rapier'],
+  daggers: ['hero_daggers'],
+  mace: ['hero_mace'],
 };
 
 /** Each weapon's second skill: a generic adventurer knows one of the two (src/data/weapons has the first). */
@@ -73,6 +59,8 @@ export interface UniqueDef {
   mood: Mood;
   /** Their own skill, instead of the weapon's. */
   skill: WeaponSkill;
+  /** Their own weapon (their drawing shows it as it is). */
+  make: Make;
   story: string;
   /** What they ask before joining: always the same. */
   request: { kind: 'elite' | 'kills' | 'waves'; need: number; text: string };
@@ -91,6 +79,7 @@ export const UNIQUES: Record<UniqueKey, UniqueDef> = {
     sprite: 'hero_cazador',
     traits: ['quick'],
     mood: 'astuto',
+    make: { blade: 'obsidiana', hilt: 'cuero' },
     skill: { key: 'shadow_extraction', name: 'Extracción de sombras', charge: 6, effect: { kind: 'flurry', hits: 5, mult: 1.2 } },
     story: 'Fue el cazador más débil de su gremio, hasta que una mazmorra doble lo cambió. Ahora sube la torre solo… por ahora.',
     request: { kind: 'elite', need: 2, text: 'No cargo con lastres. Tumbad a dos monstruos raros y hablamos.' },

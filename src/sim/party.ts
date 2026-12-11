@@ -1,7 +1,8 @@
+import { durabilityOf, makeOf, type Make } from '@/data/materials';
 import type { UniqueKey } from '@/data/heroes';
 import { WEAPONS, type WeaponKind } from '@/data/weapons';
 import { statsOf } from './stats';
-import type { Adventurer, TraitKey } from './types';
+import type { Adventurer, Gear, TraitKey } from './types';
 
 // Making adventurers. Recruitment (phase 4) will roll these at random; until then the game starts with a fixed
 // party: the player's own character and four companions, one per weapon family.
@@ -17,9 +18,18 @@ export interface NewAdventurer {
   look?: string;
   skill?: string;
   unique?: UniqueKey;
+  /** The weapon's make (data/materials); missing = as drawn. */
+  make?: Make;
 }
 
 export const NEW_GEAR_DURABILITY = 100;
+
+/** New gear: its power, and as much wear as its materials take. */
+export function newGear(weapon: WeaponKind, power: number, make?: Make): Gear {
+  const m = makeOf(weapon, make ?? {});
+  const max = Math.round(NEW_GEAR_DURABILITY * durabilityOf(m));
+  return { power, durability: max, maxDurability: max, ...(make !== undefined ? { blade: m.blade, hilt: m.hilt, ...(m.charm !== undefined ? { charm: m.charm } : {}) } : {}) };
+}
 
 export function makeAdventurer(n: NewAdventurer): Adventurer {
   const a: Adventurer = {
@@ -31,7 +41,7 @@ export function makeAdventurer(n: NewAdventurer): Adventurer {
     level: n.level ?? 1,
     xp: 0,
     hp: 0,
-    gear: { power: n.gearPower ?? 10, durability: NEW_GEAR_DURABILITY, maxDurability: NEW_GEAR_DURABILITY },
+    gear: newGear(n.weapon, n.gearPower ?? 10, n.make),
     traits: n.traits ?? [],
     alive: true,
     ...(n.look !== undefined ? { look: n.look } : {}),
