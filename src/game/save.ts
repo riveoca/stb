@@ -19,6 +19,9 @@ export interface SaveData {
   monument: Fallen[];
   /** Waiting at the rest spot (missing in saves from before they existed). */
   aspirants?: Aspirant[];
+  /** Survival (missing in older saves: full rations, starting morale). */
+  food?: number;
+  morale?: number;
   savedAt: number;
 }
 

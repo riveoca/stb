@@ -12,6 +12,10 @@ import iGold from '@/assets/ui/ui_gold.png';
 import iSkull from '@/assets/ui/map_skull.png';
 import iMap from '@/assets/ui/hud_map.png';
 import iParty from '@/assets/ui/hud_party.png';
+import iFood from '@/assets/ui/i_food.png';
+import iMind from '@/assets/ui/i_mind.png';
+import iRest from '@/assets/ui/i_rest.png';
+import iMorale from '@/assets/ui/i_morale.png';
 import iWatch from '@/assets/ui/opt_watch.png';
 import iAuto from '@/assets/ui/bag_farm.png';
 import iSun from '@/assets/ui/i_sun.png';
@@ -107,6 +111,44 @@ export function Key({ icon, label, title, onClick, gold = false, small = false }
 }
 
 /** Everything the party's state says, as signs: floor, place and hour, life, levels, gold, potions, risk. */
+const LEVEL_TONE = { bien: INK.good, regular: INK.gold, mal: INK.bad } as const;
+
+/** Food, sanity, fatigue and morale (sim/survival): in the compact bar a coloured mark each (the rations' count),
+ *  the numbers in the tooltips; in the full view the numbers too. */
+function Survival({ game, tight }: { game: Snapshot; tight: boolean }): React.JSX.Element {
+  const s = game.survival;
+  const l = s.levels;
+  const mark = (v: string): string => (tight ? '●' : v);
+  return (
+    <>
+      <Stat
+        icon={iFood}
+        value={Math.floor(s.food)}
+        color={LEVEL_TONE[l.food]}
+        title={`Comida: ${s.food} raciones de ${s.foodMax}. El grupo come fuera de la ciudad y compra en ella. Sin comida: hambre (pegan menos, baja la moral, sube la tensión).`}
+      />
+      <Stat
+        icon={iMind}
+        value={mark(`${s.stress}%`)}
+        color={LEVEL_TONE[l.mind]}
+        title={`Cordura: la mayor tensión es ${s.stress}%${s.stressWho !== '' ? ` (${s.stressWho})` : ''}. Sube con muertes, élites, noches y hambre; baja en la ciudad. Alta: pegan menos y pueden quedarse paralizados.`}
+      />
+      <Stat
+        icon={iRest}
+        value={mark(`${s.fatigue}%`)}
+        color={LEVEL_TONE[l.rest]}
+        title={`Fatiga: la mayor es ${s.fatigue}%${s.fatigueWho !== '' ? ` (${s.fatigueWho})` : ''}. Sube con cada oleada; se descansa en la ciudad. Alta: más lentos y esquivan menos.`}
+      />
+      <Stat
+        icon={iMorale}
+        value={mark(`${s.morale}%`)}
+        color={LEVEL_TONE[l.morale]}
+        title={`Moral del grupo: ${s.morale}%. Sube con victorias, élites y niveles; baja con muertes, retiradas y hambre. Alta: pegan más y vienen más aspirantes, que esperan más; baja: lo contrario.`}
+      />
+    </>
+  );
+}
+
 /** Big numbers short: 950, 12,4k, 70k, 1,2M. */
 function short(n: number): string {
   if (n < 10_000) return String(n);
@@ -142,11 +184,16 @@ export function Readings({ game, potions = true, tight = false }: { game: Snapsh
         sub={alive.length < game.party.length ? `${alive.length}/${game.party.length}` : undefined}
         title={`Vida del grupo: ${hp} de ${maxHp}. En pie: ${alive.length} de ${game.party.length}.`}
       />
-      <Stat icon={iParty} value={level} color={level >= zone + 1 ? INK.good : level >= zone ? INK.k9 : RISK_TONE.alto} title={`Nivel medio del grupo: ${level}`} />
-      <Stat icon={iSkull} value={zone} color={INK.k8} title={`Nivel de los monstruos de este piso: ${zone}`} />
+      <Survival game={game} tight={tight} />
+      {!tight && (
+        <>
+          <Stat icon={iParty} value={level} color={level >= zone + 1 ? INK.good : level >= zone ? INK.k9 : RISK_TONE.alto} title={`Nivel medio del grupo: ${level}`} />
+          <Stat icon={iSkull} value={zone} color={INK.k8} title={`Nivel de los monstruos de este piso: ${zone}`} />
+        </>
+      )}
       <Stat icon={iGold} value={tight ? short(game.gold) : game.gold} color={INK.goldHi} title={`Oro: ${game.gold}`} />
       {potions && <Stat icon={iPotion} value={game.potions} title="Pociones: cada una cura a quien más lo necesita" />}
-      <Stat icon={iSword} value={tight ? '●' : game.risk} color={RISK_TONE[game.risk]} title={`Riesgo de la pelea: ${game.risk}`} />
+      <Stat icon={iSword} value={tight ? '●' : game.risk} color={RISK_TONE[game.risk]} title={`Riesgo de la pelea: ${game.risk}. Nivel medio del grupo ${level}, monstruos del piso ${zone}.`} />
     </>
   );
 }

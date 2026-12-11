@@ -235,6 +235,22 @@ Cada combate tiene un **riesgo** que el juego calcula y muestra (seguro · bajo 
 
 ---
 
+### 4e. Supervivencia de fondo
+
+Cuatro factores que dan profundidad sin pedir clics (`src/sim/survival.ts`). Ninguno mata por sí solo: hacen al
+grupo más débil o más firme y cambian quién quiere unirse. El grupo se ocupa de ellos solo (compra comida en la
+ciudad y descansa allí), en los dos modos.
+
+| Factor | Sube / se gana | Baja / se pierde | Efecto |
+|---|---|---|---|
+| **Comida** (raciones del grupo, máx. 12) | Se compra en la ciudad (precio según el piso); a veces queda algo entre los restos | Fuera de la ciudad, una ración por minuto por cada cinco | Sin comida, **hambre**: pegan un 15 % menos, baja la moral y sube la tensión |
+| **Cordura** (tensión 0–100, por persona) | Muertes (el cobarde el doble), élites, oleadas de noche, quedarse con poca vida, hambre; más con la moral baja | En la ciudad | Desde 60 pegan un 8 % menos; desde 85 pueden **quedarse paralizados** un golpe |
+| **Fatiga** (0–100, por persona) | Cada oleada | En la ciudad | Desde 40, más lentos (hasta ×1,3) y esquivan menos (hasta la mitad) |
+| **Moral** (0–100, del grupo) | Oleadas ganadas, élites, subidas de nivel | Muertes, retiradas, hambre; en la ciudad vuelve a 60 | Alta: +5 % de daño, vienen más aspirantes y esperan más; baja: lo contrario y la tensión sube más |
+
+En la barra mínima van como iconos pequeños junto a la vida (comida con su número, los otros como un punto de
+color: verde, ámbar o rojo); el detalle, al pasar el ratón. Se guardan con la partida.
+
 ## 5. Combate
 
 - Automático y **determinista** (misma semilla + mismas acciones = mismo resultado): se puede probar con tests y

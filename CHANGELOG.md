@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Supervivencia de fondo: comida, cordura, fatiga y moral. Cambian la fuerza del grupo y quién quiere unirse, pero
+  no matan por sí solas; el grupo compra comida y descansa en la ciudad.
+
 ## [1.7.0] - 2026-12-11
 
 ### Añadido

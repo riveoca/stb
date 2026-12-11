@@ -5,6 +5,7 @@ import { MOODS, rollMood } from '@/data/moods';
 import { characterName } from '@/data/names';
 import { WEAPON_KINDS, WEAPONS } from '@/data/weapons';
 import { offer } from './decisions';
+import { moraleDraw } from './survival';
 import { makeAdventurer } from './party';
 import { chance, int, next, pick } from './rng';
 import type { Adventurer, Aspirant, AspirantRequest, Battle, Decision, Foe, SimEvent } from './types';
@@ -122,7 +123,8 @@ export function arrive(b: Battle, events: SimEvent[]): Aspirant {
   const mood = rollMood(b.aspRng, { amable: 1, astuto: 1, cobarde: 1, codicioso: 1, orgulloso: 1, violento: 1 });
   const trait = MOODS[mood].trait;
   const { request, story } = rollRequest(b, level, mood === 'codicioso');
-  const patience = Math.round(REQUESTS[request.kind].minutes * 60_000 * PATIENCE[mood]);
+  // a party in good spirits is worth waiting for
+  const patience = Math.round(REQUESTS[request.kind].minutes * 60_000 * PATIENCE[mood] * moraleDraw(b));
   let id = `asp-${Math.floor(next(b.aspRng) * 2 ** 31).toString(36)}`;
   while (b.aspirants.some((y) => y.id === id) || b.party.some((y) => y.id === id)) id = `${id}x`;
   let name = characterName(b.aspRng);
@@ -159,7 +161,7 @@ export function tickAspirants(b: Battle, events: SimEvent[]): void {
   b.aspirantIn -= TICK;
   if (b.aspirantIn <= 0) {
     b.aspirantIn = ARRIVAL_EVERY_MS;
-    if (b.aspirants.length < MAX_ASPIRANTS && chance(b.aspRng, ARRIVAL_CHANCE[b.setting])) arrive(b, events);
+    if (b.aspirants.length < MAX_ASPIRANTS && chance(b.aspRng, ARRIVAL_CHANCE[b.setting] * moraleDraw(b))) arrive(b, events);
   }
   for (const x of [...b.aspirants]) {
     x.patience -= TICK;

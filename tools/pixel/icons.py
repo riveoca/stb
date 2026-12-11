@@ -142,6 +142,59 @@ def power() -> Sprite:
     return s
 
 
+def food() -> Sprite:
+    """Rations: a roast leg, the meat browned and a bone sticking out."""
+    s = Sprite(16, 16)
+    s.ellipse(6.5, 6.5, 5.0, 4.2, W[3])
+    s.shade(W, [(x, y) for y in range(16) for x in range(16) if s.get(x, y) == W[3]], base=3)
+    s.set(4, 4, W[5])
+    s.set(5, 4, W[5])
+    s.line(9, 9, 12, 12, C[4])  # bone
+    s.line(10, 9, 13, 12, C[3])
+    s.rect(12, 12, 2, 2, C[5])
+    s.set(14, 12, C[4])
+    s.set(12, 14, C[4])
+    s.outline(OUTLINE)
+    return s
+
+
+def mind() -> Sprite:
+    """Sanity: a spiral, purple."""
+    s = Sprite(16, 16)
+    for i in range(140):
+        t = i / 140 * 3.2 * math.pi
+        r = 0.6 + t * 0.62
+        s.set(round(7.5 + math.cos(t) * r), round(7.5 + math.sin(t) * r), M[5] if i < 70 else M[4])
+    s.set(7, 7, M[7])
+    s.outline(OUTLINE)
+    return s
+
+
+def rest() -> Sprite:
+    """Fatigue: two Zs, big and small."""
+    s = Sprite(16, 16)
+    for (x, y, n, c) in ((1, 6, 7, ST[6]), (10, 1, 4, ST[5])):
+        s.hline(x, y, n, c)
+        s.hline(x, y + n - 1, n, c)
+        for i in range(n):
+            s.set(x + n - 1 - i, y + i, c)
+    s.outline(OUTLINE_COLD)
+    return s
+
+
+def morale() -> Sprite:
+    """Morale: a banner on a pole."""
+    s = Sprite(16, 16)
+    s.vline(3, 1, 14, W[2])
+    s.set(3, 0, G[4])
+    s.poly([(4, 2), (14, 2), (11, 5.5), (14, 9), (4, 9)], R[3])
+    s.shade(R, [(x, y) for y in range(16) for x in range(16) if s.get(x, y) == R[3]], base=3)
+    s.set(7, 5, G[4])
+    s.set(8, 5, G[4])
+    s.outline(OUTLINE)
+    return s
+
+
 def bar_plate() -> Sprite:
     """The bar's nine-slice (slice 5): the window plate of the kit, slimmer, brass at the corners."""
     K0, K1, K2, K3 = '#0b0d17', '#151a2b', '#212a40', '#303c55'
@@ -162,7 +215,7 @@ def bar_plate() -> Sprite:
 
 
 def main() -> None:
-    made = {'i_sun': sun(), 'i_moon': moon(), 'i_potion': potion(), 'i_town': town(), 'i_field': field(), 'i_shrink': shrink(), 'i_grow': grow(), 'i_sword': sword(), 'i_power': power(), 'ui_bar': bar_plate()}
+    made = {'i_sun': sun(), 'i_moon': moon(), 'i_potion': potion(), 'i_town': town(), 'i_field': field(), 'i_shrink': shrink(), 'i_grow': grow(), 'i_sword': sword(), 'i_power': power(), 'i_food': food(), 'i_mind': mind(), 'i_rest': rest(), 'i_morale': morale(), 'ui_bar': bar_plate()}
     for name, sp in made.items():
         sp.save(os.path.join(UI, f'{name}.png'))
         bad = check(os.path.join(UI, f'{name}.png'))

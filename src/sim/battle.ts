@@ -1,4 +1,21 @@
 import { skillOf, type UniqueKey } from '@/data/heroes';
+import {
+  atkMult,
+  dodgeMult,
+  falters,
+  MAX_FOOD,
+  MEAL_MS,
+  START_MORALE,
+  survivalDeath,
+  survivalFoeDown,
+  survivalLevelUp,
+  survivalLowLife,
+  survivalRetreat,
+  survivalWave,
+  survivalWaveCleared,
+  swingMult,
+  tickSurvival,
+} from './survival';
 import { ALL_FOES, BIOME_FOES, biomesOf, type Biome } from '@/data/biomes';
 import { FOE_BASE, FOE_GROWTH, MAX_WAVE, floorLevel } from '@/data/foes';
 import { WEAPONS } from '@/data/weapons';
@@ -68,6 +85,9 @@ export interface BattleSetup {
   aspirants?: Aspirant[];
   /** Uniques already dead in this run (from the Monument). */
   gone?: UniqueKey[];
+  /** Survival carried from the last battle (rations, morale); a new run starts full and at START_MORALE. */
+  food?: number;
+  morale?: number;
 }
 
 export function createBattle(setup: BattleSetup): Battle {
@@ -111,6 +131,9 @@ export function createBattle(setup: BattleSetup): Battle {
     fallen: [],
     aspirants: (setup.aspirants ?? []).map((x) => ({ ...x, traits: [...x.traits], request: { ...x.request } })),
     gone: [...(setup.gone ?? [])],
+    food: setup.food ?? MAX_FOOD,
+    mealIn: MEAL_MS,
+    morale: setup.morale ?? START_MORALE,
     aspirantIn: 0,
     // Mixed with the hour and who already waits, so a loaded game doesn't roll the same newcomers again.
     aspRng: makeRng((setup.seed ^ 0x5a17a5 ^ Math.imul(Math.floor(setup.clock ?? 0), 0x9e3779b1) ^ Math.imul(setup.aspirants?.length ?? 0, 0x85ebca6b)) >>> 0),
@@ -128,6 +151,7 @@ export function step(b: Battle): SimEvent[] {
   // The rest spot: patience runs, someone new may come, a met request becomes a question (and waits for it).
   tickAspirants(b, events);
   if (b.decision !== null) return events;
+  tickSurvival(b, events, TICK);
 
   if (b.setting === 'ciudad') {
     inTown(b, events);
@@ -146,8 +170,9 @@ export function step(b: Battle): SimEvent[] {
     a.guardMs = Math.max(0, a.guardMs - TICK);
     a.swing -= TICK;
     if (a.swing <= 0) {
-      act(b, a, events);
-      a.swing += statsOf(a).swingMs;
+      if (falters(b, a)) events.push({ type: 'survival', what: 'falter', who: a.id, text: `${a.name} se queda paralizado.` });
+      else act(b, a, events);
+      a.swing += statsOf(a).swingMs * swingMult(a);
     }
   }
   for (const f of b.foes) {
@@ -161,6 +186,7 @@ export function step(b: Battle): SimEvent[] {
   if (b.foes.length === 0) {
     b.waveDelay = WAVE_GAP_MS;
     aspirantsWaveCleared(b);
+    survivalWaveCleared(b);
     tickMods(b);
     maybeEncounter(b, events);
   } else checkLowLife(b, events);
@@ -252,6 +278,7 @@ export function spawnWave(b: Battle, events: SimEvent[], opts: { extra?: number;
     ids.push(foe.id);
   }
   events.push({ type: 'wave', wave: b.wave, foes: ids });
+  survivalWave(b, b.foes);
   b.waveDelay = 0;
   if (n >= MAX_WAVE || b.foes.some((f) => f.elite)) offer(b, bigWaveDecision(b), events);
 }
@@ -292,7 +319,7 @@ function strike(b: Battle, a: Adventurer, atk: number, events: SimEvent[]): void
   if (foe === undefined) return;
   const s = statsOf(a);
   const crit = chance(b.rng, s.crit);
-  const dmg = Math.max(1, Math.round(mitigate(atk * modOf(b, 'atk'), foe.def) * range(b.rng, 0.9, 1.1) * (crit ? CRIT_MULT : 1)));
+  const dmg = Math.max(1, Math.round(mitigate(atk * modOf(b, 'atk') * atkMult(b, a), foe.def) * range(b.rng, 0.9, 1.1) * (crit ? CRIT_MULT : 1)));
   foe.hp -= dmg;
   a.gear.durability = Math.max(0, a.gear.durability - WEAR_GIVE);
   events.push({ type: 'hit', from: a.id, to: foe.id, dmg, crit });
@@ -304,12 +331,15 @@ function foeDown(b: Battle, foe: Foe, events: SimEvent[]): void {
   b.gold += foe.gold;
   events.push({ type: 'foeDown', foe: foe.id, xp: foe.xp, gold: foe.gold });
   aspirantsFoeDown(b, foe);
+  survivalFoeDown(b, foe, events);
   const alive = b.party.filter((a) => a.alive);
   const share = foe.xp / Math.max(1, alive.length);
-  for (const a of alive) gainXp(a, share, events);
+  for (const a of alive) if (gainXp(a, share, events)) survivalLevelUp(b);
 }
 
-function gainXp(a: Adventurer, xp: number, events: SimEvent[]): void {
+/** True when `a` went up a level. */
+function gainXp(a: Adventurer, xp: number, events: SimEvent[]): boolean {
+  let leveled = false;
   a.xp += xp;
   while (a.xp >= xpToNext(a.level)) {
     const before = statsOf(a).maxHp;
@@ -317,20 +347,24 @@ function gainXp(a: Adventurer, xp: number, events: SimEvent[]): void {
     a.level += 1;
     a.hp += statsOf(a).maxHp - before;
     events.push({ type: 'levelUp', who: a.id, level: a.level });
+    leveled = true;
   }
+  return leveled;
 }
 
 function foeAct(b: Battle, f: Foe, events: SimEvent[]): void {
   const target = pickTarget(b.rng, b.party);
   if (target === null) return;
   const s = statsOf(target);
-  if (chance(b.rng, s.dodge)) {
+  if (chance(b.rng, s.dodge * dodgeMult(target))) {
     events.push({ type: 'dodge', from: f.id, to: target.id });
     return;
   }
   const guard = target.guardMs > 0 ? guardMult(target) : 1;
   const dmg = Math.max(1, Math.round(mitigate(f.atk, s.def * guard * modOf(b, 'def')) * range(b.rng, 0.9, 1.1)));
+  const was = target.hp;
   target.hp -= dmg;
+  if (was >= statsOf(target).maxHp / 4 && target.hp < statsOf(target).maxHp / 4 && target.hp > 0) survivalLowLife(b, target);
   target.gear.durability = Math.max(0, target.gear.durability - WEAR_TAKE);
   events.push({ type: 'hit', from: f.id, to: target.id, dmg, crit: false });
   if (target.hp <= 0) die(b, target, foeName(f), events);
@@ -381,6 +415,7 @@ export function die(b: Battle, a: Adventurer, killedBy: string, events: SimEvent
   events.push({ type: 'death', who: a.id, killedBy });
   if (a.unique !== undefined) b.gone.push(a.unique);
   aspirantsDeath(b, a.name, events);
+  survivalDeath(b, events);
   if (a.isPlayer || !b.party.some((p) => p.alive)) {
     b.outcome = 'gameOver';
     events.push({ type: 'gameOver' });
@@ -412,6 +447,7 @@ export function attemptRetreat(b: Battle, events: SimEvent[], bonus = 0): boolea
   if (ok) {
     b.outcome = 'retreated';
     aspirantsRetreat(b, events);
+    survivalRetreat(b);
   } else b.retreatCooldown = RETREAT_RETRY_MS;
   return ok;
 }

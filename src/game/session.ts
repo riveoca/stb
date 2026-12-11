@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
 import { requestMet, requestProgress } from '@/sim/aspirants';
+import { levels, MAX_FOOD, START_MORALE } from '@/sim/survival';
 import { skillOf, UNIQUES, type UniqueKey } from '@/data/heroes';
 import { WEAPONS } from '@/data/weapons';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
@@ -61,6 +62,19 @@ export interface AspirantLine {
   patienceShare: number;
 }
 
+/** Survival, for the bar (sim/survival): each factor's state, and the numbers behind it for the tooltips. */
+export interface SurvivalLine {
+  food: number;
+  foodMax: number;
+  morale: number;
+  /** The worst in the party (0…100), and who. */
+  stress: number;
+  stressWho: string;
+  fatigue: number;
+  fatigueWho: string;
+  levels: ReturnType<typeof levels>;
+}
+
 export interface Snapshot {
   floor: number;
   /** Where the party is (town: safe, no waves), and in town the seconds left before setting out. */
@@ -88,6 +102,7 @@ export interface Snapshot {
   party: PartyLine[];
   monument: Fallen[];
   aspirants: AspirantLine[];
+  survival: SurvivalLine;
 }
 
 export const useGame = create<Snapshot>(() => ({
@@ -110,6 +125,7 @@ export const useGame = create<Snapshot>(() => ({
   party: [],
   monument: [],
   aspirants: [],
+  survival: { food: MAX_FOOD, foodMax: MAX_FOOD, morale: START_MORALE, stress: 0, stressWho: '', fatigue: 0, fatigueWho: '', levels: { food: 'bien', mind: 'bien', rest: 'bien', morale: 'bien' } },
 }));
 
 /** Sessions alive right now (normally one; React's StrictMode briefly makes two and throws one away, in any
@@ -189,6 +205,8 @@ export class Session {
         rested: false,
         clock: saved.clock,
         aspirants: saved.aspirants ?? [],
+        ...(saved.food !== undefined ? { food: saved.food } : {}),
+        ...(saved.morale !== undefined ? { morale: saved.morale } : {}),
         gone: goneUniques(saved.monument),
       });
       this.noticeLeft = NOTICE_MS;
@@ -228,6 +246,8 @@ export class Session {
       mode: b.mode,
       monument: [...useGame.getState().monument, ...b.fallen],
       aspirants: b.aspirants,
+      food: b.food,
+      morale: b.morale,
     });
   }
 
@@ -278,7 +298,7 @@ export class Session {
     const names = new Set(back.map((a) => a.name));
     useGame.setState({ monument: monument.filter((f) => !names.has(f.name)) });
     b.fallen = [];
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone });
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale });
     this.noticeLeft = NOTICE_MS;
     useGame.setState({ notice: `Trampa: vuelven ${back.map((a) => a.name).join(' y ')}.` });
     this.publish(null);
@@ -378,7 +398,7 @@ export class Session {
     // Every outing starts in town (the inn, the market) and then heads for the fields.
     // Those waiting at the rest spot go on waiting (a game over sends them off).
     const aspirants = b.outcome === 'gameOver' ? [] : b.aspirants;
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock, aspirants, gone: b.outcome === 'gameOver' ? [] : b.gone });
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party, mode: useGame.getState().mode, potions, gold, places, setting: 'ciudad', rested: false, clock: b.clock, aspirants, gone: b.outcome === 'gameOver' ? [] : b.gone, ...(b.outcome === 'gameOver' ? {} : { food: b.food, morale: b.morale }) });
     this.publish(null);
     this.save();
   }
@@ -401,6 +421,7 @@ export class Session {
       travel: travellingTo(b)?.name ?? null,
       decision: b.decision === null ? null : { ...b.decision, options: [...b.decision.options] },
       message,
+      survival: survivalLine(b),
       aspirants: b.aspirants.map((x) => {
         const progress = requestProgress(b, x);
         return {
@@ -432,6 +453,23 @@ export class Session {
   }
 }
 
+function survivalLine(b: Battle): SurvivalLine {
+  const party = b.party.filter((a) => a.alive);
+  const worst = (k: 'stress' | 'fatigue'): Adventurer | undefined => [...party].sort((x, y) => (y[k] ?? 0) - (x[k] ?? 0))[0];
+  const s = worst('stress');
+  const f = worst('fatigue');
+  return {
+    food: Math.floor(b.food * 10) / 10,
+    foodMax: MAX_FOOD,
+    morale: Math.round(b.morale),
+    stress: Math.round(s?.stress ?? 0),
+    stressWho: s?.name ?? '',
+    fatigue: Math.round(f?.fatigue ?? 0),
+    fatigueWho: f?.name ?? '',
+    levels: levels(b),
+  };
+}
+
 /** Uniques already fallen in this run (they never come back). */
 function goneUniques(monument: Fallen[]): UniqueKey[] {
   return monument.flatMap((f) => (f.unique !== undefined ? [f.unique] : []));
@@ -443,6 +481,7 @@ function describeWorld(events: SimEvent[], b: Battle): string | null {
     if (e.type === 'setting') return `Salís de la ciudad: ${SCENE_NAME[b.biome].toLowerCase()}.`;
     if (e.type === 'time') return e.night ? 'Cae la noche: los monstruos se vuelven más peligrosos.' : 'Amanece.';
     if (e.type === 'aspirant') return e.text;
+    if (e.type === 'survival' && e.what !== 'falter') return e.text;
   }
   return null;
 }
@@ -454,6 +493,9 @@ function describe(events: SimEvent[], b: Battle): string | null {
     switch (e.type) {
       case 'aspirant':
         return e.text;
+      case 'survival':
+        if (e.what !== 'falter') return e.text;
+        break;
       case 'potion':
         return `${name(e.to)} bebe una poción (+${e.amount}).`;
       case 'swap':

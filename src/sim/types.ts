@@ -38,6 +38,9 @@ export interface Adventurer {
   look?: string;
   skill?: string;
   unique?: UniqueKey;
+  /** Survival (sim/survival): stress 0…100 (sanity) and fatigue 0…100; missing in old saves = 0. */
+  stress?: number;
+  fatigue?: number;
   /** Combat-only: ms until the next blow, weapon-skill charge, guard time left. */
   swing: number;
   charge: number;
@@ -230,6 +233,10 @@ export interface Battle {
   aspirants: Aspirant[];
   /** Uniques who fell in this run (data/heroes): they never turn up again. */
   gone: UniqueKey[];
+  /** Survival (sim/survival): rations carried, ms to the next meal, the party's morale (0…100). */
+  food: number;
+  mealIn: number;
+  morale: number;
   /** The aspirants' own dice, apart from the fight's, so who turns up never changes how the waves go. */
   aspRng: Rng;
   /** Ms until the next chance of a new aspirant turning up. */
@@ -258,4 +265,5 @@ export type SimEvent =
   | { type: 'joined'; who: string }
   | { type: 'left'; who: string }
   | { type: 'aspirant'; who: string; what: 'came' | 'met' | 'joined' | 'left'; text: string }
+  | { type: 'survival'; what: 'hungry' | 'fed' | 'breaking' | 'falter'; who?: string; text: string }
   | { type: 'gameOver' };
