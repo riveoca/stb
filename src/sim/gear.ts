@@ -1,3 +1,4 @@
+import { WEAPONS } from '@/data/weapons';
 import { ACTIVES, RARITIES, itemScore, itemValue, rollItem, type ActiveKey, type Item, type PassiveKey, type Slot } from '@/data/items';
 import { makeOf } from '@/data/materials';
 import { bought, priceOf, sellPriceOf, sold, type Good } from './market';
@@ -26,7 +27,7 @@ export function weaponItem(a: Adventurer): Item {
   return {
     id: `w-${a.id}`,
     slot: 'arma',
-    name: g.name ?? 'Arma de siempre',
+    name: g.name ?? WEAPONS[a.weapon].name,
     rarity: g.rarity ?? 'comun',
     power: g.power,
     durability: g.durability,
@@ -73,11 +74,12 @@ const fits = (a: Adventurer, it: Item): boolean => it.slot !== 'arma' || it.weap
 
 function put(a: Adventurer, it: Item): Item | null {
   const before = worn(a, it.slot);
+  // the weapon a character comes with (no name of its own) has no worth: it is not kept
+  const plain = it.slot === 'arma' && a.gear.name === undefined;
   if (it.slot === 'arma') a.gear = gearOf(it);
   else if (it.slot === 'armadura') a.armor = it;
   else a.trinket = it;
-  // the weapon a character comes with has no worth: it is not kept
-  return before !== null && !(before.slot === 'arma' && before.name === 'Arma de siempre') ? before : null;
+  return before !== null && !plain ? before : null;
 }
 
 /** Put on whatever in the bag is better than what someone wears; what comes off goes back in the bag. */

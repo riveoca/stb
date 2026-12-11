@@ -7,6 +7,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Inventario en la vista ampliada (menú → Inventario): estadísticas y piezas de cada personaje en el color de su
+  rareza, con su detalle al pulsarlas, la bolsa y los precios del mercado.
+
 ## [1.17.0] - 2026-12-11
 
 ### Añadido

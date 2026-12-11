@@ -11,6 +11,9 @@ import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
 import { makeAdventurer, startingParty, veteranParty } from '@/sim/party';
 import { assessRisk, type RiskLabel } from '@/sim/risk';
 import { statsOf } from '@/sim/stats';
+import { sellPrice, wornItems } from '@/sim/gear';
+import { GOOD_NAME, type Good } from '@/sim/market';
+import { itemTraits, RARITIES, type Item, type Slot } from '@/data/items';
 import type { Adventurer, Battle, Decision, Fallen, Mode, Setting, SimEvent } from '@/sim/types';
 import { isTauri } from '@/platform/tauri';
 import { clearSave, readSave, writeSave } from './save';
@@ -38,6 +41,37 @@ export interface PartyLine {
   hp: number;
   maxHp: number;
   alive: boolean;
+}
+
+/** A piece of equipment, for the inventory panel. */
+export interface ItemLine {
+  id: string;
+  slot: Slot;
+  name: string;
+  rarity: string;
+  colour: string;
+  power: number;
+  durability: number;
+  maxDurability: number;
+  /** Its bonuses and abilities, as said; and for a weapon, what it is made of. */
+  traits: string[];
+  makeName: string | null;
+  /** What a shop would pay for it now. */
+  sell: number;
+}
+
+/** Someone in the party with what they wear. */
+export interface KitLine {
+  id: string;
+  name: string;
+  level: number;
+  unique: boolean;
+  atk: number;
+  def: number;
+  maxHp: number;
+  crit: number;
+  dodge: number;
+  items: ItemLine[];
 }
 
 /** Someone waiting at the rest spot, for the interface (sim/aspirants). */
@@ -114,6 +148,10 @@ export interface Snapshot {
   monument: Fallen[];
   aspirants: AspirantLine[];
   survival: SurvivalLine;
+  /** The party's equipment, the bag and the prices right now (sim/gear, sim/market). */
+  kit: KitLine[];
+  bag: ItemLine[];
+  market: { good: string; index: number }[];
 }
 
 export const useGame = create<Snapshot>(() => ({
@@ -136,6 +174,9 @@ export const useGame = create<Snapshot>(() => ({
   party: [],
   monument: [],
   aspirants: [],
+  kit: [],
+  bag: [],
+  market: [],
   survival: { food: MAX_FOOD, foodMax: MAX_FOOD, bag: MAX_FOOD, bagMax: BAG_SLOTS, morale: START_MORALE, stress: 0, stressWho: '', fatigue: 0, fatigueWho: '', levels: { food: 'bien', mind: 'bien', rest: 'bien', morale: 'bien' } },
 }));
 
@@ -452,6 +493,25 @@ export class Session {
           patienceShare: x.patience / Math.max(1, x.patienceTotal),
         };
       }),
+      kit: b.party
+        .filter((a) => a.alive)
+        .map((a) => {
+          const st = statsOf(a);
+          return {
+            id: a.id,
+            name: a.name,
+            level: a.level,
+            unique: a.unique !== undefined,
+            atk: Math.round(st.atk),
+            def: Math.round(st.def),
+            maxHp: st.maxHp,
+            crit: Math.round(st.crit * 100),
+            dodge: Math.round(st.dodge * 100),
+            items: wornItems(a).map((it) => itemLine(b, it)),
+          };
+        }),
+      bag: b.bag.map((it) => itemLine(b, it)),
+      market: (Object.keys(b.market) as Good[]).map((g) => ({ good: GOOD_NAME[g], index: b.market[g] })),
       party: b.party.map((a) => ({
         id: a.id,
         name: a.name,
@@ -462,6 +522,23 @@ export class Session {
       })),
     });
   }
+}
+
+function itemLine(b: Battle, it: Item): ItemLine {
+  const r = RARITIES[it.rarity];
+  return {
+    id: it.id,
+    slot: it.slot,
+    name: it.name,
+    rarity: r.name,
+    colour: r.colour,
+    power: it.power,
+    durability: Math.round(it.durability),
+    maxDurability: it.maxDurability,
+    traits: itemTraits(it),
+    makeName: it.weapon !== undefined && it.make !== undefined ? makeName(it.weapon, it.make) : null,
+    sell: sellPrice(b, it),
+  };
 }
 
 function survivalLine(b: Battle): SurvivalLine {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStrip } from '@/game/Strip';
-import { answer, goBack, useGame, type Snapshot } from '@/game/session';
+import { answer, goBack, useGame, type ItemLine, type Snapshot } from '@/game/session';
 import { Actions, Details, EXPAND_ICON, HUD_CSS, INK, PLATE, Readings, RISK_TONE, SHRINK_ICON } from '@/ui/hud';
 import type { Decision } from '@/sim/types';
 import { ART_H, ART_W, COMPACT, FULL } from '@/game/layout';
@@ -76,6 +76,7 @@ export function App(): React.JSX.Element {
   const [infoW, setInfoW] = useState(160);
   const restAt = 8 + Math.max(infoW, 120) + 4;
   const [showAspirants, setShowAspirants] = useState(false);
+  const [showKit, setShowKit] = useState(false);
   const viewport = useViewportWidth();
   // Compact: the band spans the screen; each side keeps clear of the dock in the middle.
   const side = Math.max(COMPACT.minSide, Math.floor((viewport - COMPACT.dockSpan) / 2) - FRAME);
@@ -160,6 +161,12 @@ export function App(): React.JSX.Element {
             onAspirants={() => {
               setShowAspirants(!showAspirants);
               setShowMap(false);
+              setShowKit(false);
+            }}
+            onInventory={() => {
+              setShowKit(!showKit);
+              setShowMap(false);
+              setShowAspirants(false);
             }}
             onView={isTauri() ? () => setCompactView(true) : undefined}
             viewIcon={SHRINK_ICON}
@@ -224,6 +231,7 @@ export function App(): React.JSX.Element {
         {!compact && asking && game.decision !== null && <DecisionPanel decision={game.decision} />}
         {!compact && showMap && game.decision === null && game.message === null && <MapPanel game={game} onClose={() => setShowMap(false)} />}
         {!compact && showAspirants && game.decision === null && game.message === null && <AspirantsPanel game={game} onClose={() => setShowAspirants(false)} />}
+        {!compact && showKit && game.decision === null && game.message === null && <InventoryPanel game={game} onClose={() => setShowKit(false)} />}
         {!compact && game.notice !== null && game.message === null && <div style={noticeBox}>{game.notice}</div>}
         {compact && (
           <>
@@ -532,6 +540,112 @@ function AspirantsPanel({ game, onClose }: { game: Snapshot; onClose: () => void
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+const SLOT_MARK: Record<string, string> = { arma: '⚔', armadura: '⛨', abalorio: '◈' };
+
+/** One piece as a chip in its rarity's colour; a click shows it in full. */
+function ItemChip({ it, on, onPick }: { it: ItemLine; on: boolean; onPick: () => void }): React.JSX.Element {
+  const worn = it.durability / Math.max(1, it.maxDurability);
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      title={`${it.name} (${it.rarity})`}
+      style={{
+        all: 'unset',
+        cursor: 'pointer',
+        display: 'inline-flex',
+        gap: 3,
+        alignItems: 'baseline',
+        padding: '0 4px',
+        maxWidth: 140,
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+        color: it.colour,
+        background: on ? '#3a2a40' : '#1f1a24',
+        boxShadow: `inset 0 0 0 1px ${on ? it.colour : '#3c3446'}`,
+      }}
+    >
+      <span>{SLOT_MARK[it.slot]}</span>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.name}</span>
+      <span style={{ color: worn <= 0 ? RISK_TONE.alto : worn < 0.3 ? RISK_TONE.medio : INK.k6 }}>{Math.round(worn * 100)}%</span>
+    </button>
+  );
+}
+
+function ItemDetail({ it }: { it: ItemLine }): React.JSX.Element {
+  return (
+    <div style={{ padding: '2px 4px', marginTop: 2, background: '#1f1a24', boxShadow: `inset 0 0 0 1px ${it.colour}` }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <span style={{ color: it.colour }}>{it.name}</span>
+        <span style={{ color: INK.k6 }}>
+          {it.rarity} · poder {it.power} · durabilidad {it.durability}/{it.maxDurability}
+          {it.makeName !== null ? ` · ${it.makeName}` : ''}
+        </span>
+        <span style={{ flex: 1 }} />
+        <span style={{ color: INK.gold }} title="Lo que paga la tienda ahora">vale {it.sell} oro</span>
+      </div>
+      {it.traits.length === 0 ? <div style={{ color: INK.k6 }}>Sin bonificaciones.</div> : it.traits.map((t) => <div key={t}>{t}</div>)}
+    </div>
+  );
+}
+
+function InventoryPanel({ game, onClose }: { game: Snapshot; onClose: () => void }): React.JSX.Element {
+  const [pick, setPick] = useState<string | null>(null);
+  const all = [...game.kit.flatMap((m) => m.items), ...game.bag];
+  const picked = all.find((it) => it.id === pick) ?? null;
+  const toggle = (id: string): void => setPick(pick === id ? null : id);
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 4, display: 'flex', justifyContent: 'center' }}>
+      <div className="stb-hud" style={{ ...decisionPanel, maxHeight: 150, overflowY: 'auto', width: 'min(700px, 100%)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 2 }}>
+          <span style={{ flex: 1, font: "24px/20px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}` }}>Inventario</span>
+          <button type="button" className="stb-key small" onClick={onClose} aria-label="Cerrar" title="Cerrar">
+            ✕
+          </button>
+        </div>
+        {picked !== null && <ItemDetail it={picked} />}
+        {game.kit.map((m) => (
+          <div key={m.id} style={{ display: 'flex', gap: 6, alignItems: 'baseline', padding: '1px 0', borderTop: `1px solid ${INK.k5}`, whiteSpace: 'nowrap' }}>
+            <span style={{ width: 80, color: INK.goldHi, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={m.unique ? 'Personaje único: conserva su arma' : undefined}>
+              {m.name} <span style={{ color: INK.k6 }}>{m.level}</span>
+            </span>
+            <span style={{ width: 170, flex: 'none', color: INK.k6, whiteSpace: 'nowrap' }} title="Ataque · defensa · vida · crítico · esquiva">
+              ⚔{m.atk} ⛨{m.def} ❤{m.maxHp} ✦{m.crit}% ↷{m.dodge}%
+            </span>
+            <span style={{ display: 'flex', gap: 4, flex: 1, minWidth: 0 }}>
+              {m.items.map((it) => (
+                <ItemChip key={it.id} it={it} on={pick === it.id} onPick={() => toggle(it.id)} />
+              ))}
+            </span>
+          </div>
+        ))}
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'baseline', padding: '2px 0', borderTop: `1px solid ${INK.k5}` }}>
+          <span style={{ color: INK.goldHi }}>Bolsa</span>
+          <span style={{ color: INK.k6 }}>
+            🍖{Math.floor(game.survival.food)} · 🧪{game.potions} · {game.survival.bag}/{game.survival.bagMax} huecos
+          </span>
+          {game.bag.map((it) => (
+            <ItemChip key={it.id} it={it} on={pick === it.id} onPick={() => toggle(it.id)} />
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '2px 0', borderTop: `1px solid ${INK.k5}` }} title="Precio de cada cosa frente al normal: comprar mucho lo sube, vender mucho lo baja">
+          <span style={{ color: INK.goldHi }}>Mercado</span>
+          {game.market.map((m) => {
+            const pct = Math.round((m.index - 1) * 100);
+            return (
+              <span key={m.good} style={{ color: pct > 5 ? RISK_TONE.alto : pct < -5 ? INK.good : INK.k6 }}>
+                {m.good} {pct > 0 ? '▲' : pct < 0 ? '▼' : '='}
+                {pct !== 0 ? `${Math.abs(pct)}%` : ''}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
