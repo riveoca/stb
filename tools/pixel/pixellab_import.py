@@ -40,6 +40,18 @@ HEROES = {
             'death': (['death'], 80, False),
         },
     ),
+    'hero_mace': dict(
+        src='sacerdotisa/v1',
+        anims={
+            'idle': (['idle'], 170, True),
+            'run': (['run'], 70, True),
+            # the staff is pointed like a spell: the sparks at its tip are peeled off as painted effects
+            'attack': (['attack'], [120, 90, 80, 70, 60, 60, 70, 90, 130], False),
+            # frame 2 has a white flash painted over the face
+            'hurt': (['hurt'], [50, 60, 70, 70, 80, 90], False, {2}),
+            'death': (['death'], 80, False),
+        },
+    ),
     'hero_cazador': dict(
         src='cazador/v1',
         effects=False,

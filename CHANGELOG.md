@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Sacerdotisa nueva**, hecha con PixelLab como el cazador y el paladín: de perfil, chibi como el resto del grupo,
+  con reposo, carrera, ataque (apunta el báculo como un conjuro), golpe y muerte animados cuadro a cuadro. Sustituye
+  a la marioneta del pack de ChatGPT.
+
 ## [1.20.0] - 2026-12-14
 
 ### Cambiado
