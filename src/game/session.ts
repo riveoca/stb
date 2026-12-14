@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createBattle, isNight, leaveTown, step, TICK } from '@/sim/battle';
-import { requestMet, requestProgress } from '@/sim/aspirants';
+import { decideAspirant, hireFee, MAX_PARTY, requestMet, requestProgress, weakest } from '@/sim/aspirants';
 import { BAG_SLOTS, bagUsed, levels, MAX_FOOD, START_MORALE } from '@/sim/survival';
 import { lookName, skillOf, UNIQUES, type UniqueKey } from '@/data/heroes';
 import { WEAPONS } from '@/data/weapons';
@@ -58,6 +58,19 @@ export interface ItemLine {
   makeName: string | null;
   /** What a shop would pay for it now. */
   sell: number;
+  /** Its picture (assets/items). */
+  icon: string;
+}
+
+/** The six numbers of the stats hexagon. */
+export interface StatSix {
+  atk: number;
+  def: number;
+  hp: number;
+  crit: number;
+  dodge: number;
+  /** Blows a second. */
+  speed: number;
 }
 
 /** Someone in the party with what they wear. */
@@ -71,6 +84,11 @@ export interface KitLine {
   maxHp: number;
   crit: number;
   dodge: number;
+  six: StatSix;
+  /** Their sheet and weapon, for the portrait. */
+  weapon: string;
+  look?: string;
+  make: Make;
   items: ItemLine[];
 }
 
@@ -102,6 +120,11 @@ export interface AspirantLine {
   /** Seconds of patience left, and the share left (0…1). */
   patience: number;
   patienceShare: number;
+  /** Their numbers as they would join (the stats hexagon), and what taking them on takes. */
+  six: StatSix;
+  fee: number;
+  /** With a full party: who would make room (the weakest, never you). */
+  swap: { id: string; name: string; level: number } | null;
 }
 
 /** Survival, for the bar (sim/survival): each factor's state, and the numbers behind it for the tooltips. */
@@ -188,6 +211,11 @@ const current = (): Session | undefined => live.at(-1);
 /** Answer the open decision (from a button). */
 export function answer(key: string): void {
   current()?.answer(key);
+}
+
+/** Take on or turn away an aspirant from their card ('join', 'swap:<member id>', 'refuse'). */
+export function decideOnAspirant(id: string, key: string): void {
+  current()?.aspirant(id, key);
 }
 
 /** Set off back to a place on the map. */
@@ -310,6 +338,13 @@ export class Session {
 
   answer(key: string): void {
     this.took(choose(this.battle, key));
+  }
+
+  aspirant(id: string, key: string): void {
+    const events: SimEvent[] = [];
+    if (decideAspirant(this.battle, id, key, events)) this.took(events);
+    this.publish(useGame.getState().message);
+    this.save();
   }
 
   goBack(placeId: string): void {
@@ -491,6 +526,9 @@ export class Session {
           met: requestMet(b, x),
           patience: Math.ceil(x.patience / 1000),
           patienceShare: x.patience / Math.max(1, x.patienceTotal),
+          six: sixOf(statsOf(makeAdventurer({ id: x.id, name: x.name, weapon: x.weapon, level: x.level, traits: x.traits, look: x.look, skill: x.skill, unique: x.unique, ...(x.make !== undefined ? { make: x.make } : {}) }))),
+          fee: hireFee(x),
+          swap: b.party.filter((m) => m.alive).length >= MAX_PARTY ? ((w) => (w === undefined ? null : { id: w.id, name: w.name, level: w.level }))(weakest(b)) : null,
         };
       }),
       kit: b.party
@@ -507,6 +545,10 @@ export class Session {
             maxHp: st.maxHp,
             crit: Math.round(st.crit * 100),
             dodge: Math.round(st.dodge * 100),
+            six: sixOf(st),
+            weapon: a.weapon,
+            ...(a.look !== undefined ? { look: a.look } : {}),
+            make: makeOf(a.weapon, a.gear),
             items: wornItems(a).map((it) => itemLine(b, it)),
           };
         }),
@@ -538,7 +580,22 @@ function itemLine(b: Battle, it: Item): ItemLine {
     traits: itemTraits(it),
     makeName: it.weapon !== undefined && it.make !== undefined ? makeName(it.weapon, it.make) : null,
     sell: sellPrice(b, it),
+    icon: iconOf(it),
   };
+}
+
+const ARMOUR_ICON: [string, string][] = [['Jubón', 'a_leather'], ['Peto', 'a_leather'], ['Coraza', 'a_plate'], ['Brigantina', 'a_plate']];
+const TRINKET_ICON: [string, string][] = [['Anillo', 't_ring'], ['Brazalete', 't_bracelet']];
+
+/** Which picture a piece gets (assets/items): a weapon by its kind, armour and trinkets by what they are. */
+function iconOf(it: Item): string {
+  if (it.slot === 'arma') return `w_${it.weapon ?? 'sword'}`;
+  const table = it.slot === 'armadura' ? ARMOUR_ICON : TRINKET_ICON;
+  return table.find(([start]) => it.name.startsWith(start))?.[1] ?? (it.slot === 'armadura' ? 'a_mail' : 't_amulet');
+}
+
+function sixOf(st: { atk: number; def: number; maxHp: number; crit: number; dodge: number; swingMs: number }): StatSix {
+  return { atk: Math.round(st.atk), def: Math.round(st.def), hp: st.maxHp, crit: Math.round(st.crit * 100), dodge: Math.round(st.dodge * 100), speed: Math.round((1000 / st.swingMs) * 100) / 100 };
 }
 
 function survivalLine(b: Battle): SurvivalLine {

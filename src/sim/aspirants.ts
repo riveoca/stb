@@ -35,7 +35,7 @@ const room = (b: Battle): boolean => alive(b).length < MAX_PARTY;
  *  mercenary — whose request is gold — is hired, and that gold is their price. */
 export const hireFee = (x: Aspirant): number => (x.request.kind === 'gold' ? x.request.need : 0);
 /** Who would make way for them when the party is full: the lowest level that isn't the player. */
-const weakest = (b: Battle): Adventurer | undefined =>
+export const weakest = (b: Battle): Adventurer | undefined =>
   alive(b)
     .filter((a) => !a.isPlayer)
     .sort((p, q) => p.level - q.level)[0];
@@ -230,6 +230,18 @@ export function applyAspirant(b: Battle, d: Decision, key: string, events: SimEv
   b.aspirants = b.aspirants.filter((y) => y.id !== x.id);
   events.push({ type: 'joined', who: a.id });
   events.push({ type: 'aspirant', who: x.id, what: 'joined', text: `${x.name} se une al grupo.` });
+}
+
+/** From the aspirant's card (the panel), not from a question: `key` is 'join', 'swap:<member id>' or 'refuse'.
+ *  Joining needs the request met and the gold; a pending question about them is closed. */
+export function decideAspirant(b: Battle, id: string, key: string, events: SimEvent[]): boolean {
+  const x = b.aspirants.find((y) => y.id === id);
+  if (x === undefined) return false;
+  if (key !== 'refuse' && (!requestMet(b, x) || b.gold < hireFee(x))) return false;
+  const d = { ...aspirantDecision(b, x), id: -1 };
+  if (b.decision?.kind === 'aspirant' && b.decision.who === id) b.decision = null;
+  applyAspirant(b, d, key, events);
+  return true;
 }
 
 /** A member leaves the party to make room: they wait at the rest spot, ready to come back (if there is space there). */

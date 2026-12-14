@@ -7,6 +7,21 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Inventario visual**, como en Minecraft o Resident Evil: cada personaje con su cara y sus tres casillas (arma,
+  armadura, abalorio) con el dibujo de la pieza, el borde del color de su rareza y una barrita de durabilidad; la
+  bolsa es una cuadrícula de 20 casillas con las raciones y pociones apiladas y su cantidad. Al pulsar una pieza se
+  ve su detalle.
+- **Aspirantes en tarjetas**: la cara, el nivel, el progreso de su petición, la paciencia y tres botones: ✔
+  reclutar (o contratar, o cambiar por el de menos nivel), ✖ rechazar y ⬡ estadísticas.
+
+### Añadido
+
+- **Estadísticas en hexágono**, al estilo de SAO: ataque, defensa, vida, velocidad, esquiva y crítico, con la media
+  del grupo en línea discontinua para comparar. Desde el inventario y desde los aspirantes.
+- Iconos de pixel art de las piezas de equipo (`tools/pixel/items.py`).
+
 ## [1.19.0] - 2026-12-14
 
 ### Añadido

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '@/sim/battle';
 import { choose } from '@/sim/decisions';
-import { arrive, arriveUnique, aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, requestMet, tickAspirants, MAX_ASPIRANTS, ARRIVAL_EVERY_MS } from '@/sim/aspirants';
+import { arrive, arriveUnique, aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleared, decideAspirant, requestMet, tickAspirants, MAX_ASPIRANTS, ARRIVAL_EVERY_MS } from '@/sim/aspirants';
 import { veteranParty } from '@/sim/party';
 import { ALT_SKILLS, lookName, LOOKS, skillOf, UNIQUES } from '@/data/heroes';
 import figs from '@/assets/figs/figs.json';
@@ -283,5 +283,34 @@ describe('hiring and trading places', () => {
     const before = b.party.map((a) => a.id);
     tickAspirants(b, []);
     expect(b.party.map((a) => a.id)).toEqual(before);
+  });
+});
+
+describe('deciding from the card', () => {
+  it('turning someone away sends them off', () => {
+    const b = roomy();
+    const x = withRequest(b, 'kills', 5);
+    expect(decideAspirant(b, x.id, 'refuse', [])).toBe(true);
+    expect(b.aspirants.some((y) => y.id === x.id)).toBe(false);
+  });
+
+  it('taking someone on needs their request met, then they join', () => {
+    const b = roomy();
+    const x = withRequest(b, 'kills', 5);
+    expect(decideAspirant(b, x.id, 'join', [])).toBe(false);
+    expect(b.party).toHaveLength(3);
+    x.request.done = 5;
+    expect(decideAspirant(b, x.id, 'join', [])).toBe(true);
+    expect(b.party.some((a) => a.id === x.id)).toBe(true);
+  });
+
+  it('a mercenary needs the gold', () => {
+    const b = roomy();
+    const x = withRequest(b, 'gold', 50);
+    b.gold = 10;
+    expect(decideAspirant(b, x.id, 'join', [])).toBe(false);
+    b.gold = 60;
+    expect(decideAspirant(b, x.id, 'join', [])).toBe(true);
+    expect(b.gold).toBe(10);
   });
 });
