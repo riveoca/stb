@@ -24,6 +24,15 @@ fn labels() -> Labels {
   }
 }
 
+/// Hide the game if it shows, show it if hidden (the tray's item and the keyboard shortcut, `shortcut.rs`).
+pub fn toggle<R: tauri::Runtime>(win: &tauri::WebviewWindow<R>) {
+  if win.is_visible().unwrap_or(true) {
+    let _ = win.hide();
+  } else {
+    let _ = win.show();
+  }
+}
+
 pub fn install(app: &App) -> tauri::Result<()> {
   let text = labels();
   let toggle = MenuItem::with_id(app, "toggle", text.toggle, true, None::<&str>)?;
@@ -37,13 +46,7 @@ pub fn install(app: &App) -> tauri::Result<()> {
     .on_menu_event(|app, event| {
       let Some(win) = app.get_webview_window("main") else { return };
       match event.id().as_ref() {
-        "toggle" => {
-          if win.is_visible().unwrap_or(true) {
-            let _ = win.hide();
-          } else {
-            let _ = win.show();
-          }
-        }
+        "toggle" => self::toggle(&win),
         // The frontend switches the view and moves the window (src/platform/viewMode.ts).
         "compact" => {
           let _ = win.show();

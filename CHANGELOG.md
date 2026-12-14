@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Atajo **Ctrl+Alt+H** para ocultar el juego al momento y volver a mostrarlo (por ejemplo, antes de compartir
+  pantalla); el juego sigue corriendo. En GNOME se registra con `scripts/atajo-gnome.sh`, que no toca los demás
+  atajos.
+
 ## [1.18.1] - 2026-12-11
 
 ### Cambiado

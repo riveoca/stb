@@ -72,6 +72,16 @@ npm run tauri:build   # instalador
 
 El icono de la bandeja cambia entre la vista mínima y la completa; también desde el menú ☰ del propio juego.
 
+**Ocultar el juego al momento** (antes de compartir pantalla, por ejemplo): **Ctrl+Alt+H** lo oculta y lo vuelve a
+mostrar; el juego sigue corriendo mientras tanto. En GNOME el atajo se registra una vez con:
+
+```bash
+scripts/atajo-gnome.sh
+```
+
+Acepta otra combinación (`scripts/atajo-gnome.sh '<Super>o'`) y `--quitar` para borrarlo. También está en la bandeja
+(«Mostrar / ocultar»). Linux no permite que una ventana salga en negro en las capturas como en Windows o macOS.
+
 ## Estructura
 
 | Carpeta | Qué hay |

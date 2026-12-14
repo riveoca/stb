@@ -1,5 +1,6 @@
 mod dock;
 mod input_region;
+mod shortcut;
 mod tray;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -25,6 +26,7 @@ pub fn run() {
     ])
     .setup(|app| {
       dock::mark_as_dock(app);
+      shortcut::install(app);
       // Best effort: a desktop without a tray (no AppIndicator) still runs the game.
       if let Err(e) = tray::install(app) {
         eprintln!("tray icon unavailable: {e}");

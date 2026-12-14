@@ -71,6 +71,16 @@ npm run tauri:build   # installer
 
 The tray icon switches between the compact and the full view; so does the game's own ☰ menu.
 
+**Hide the game at once** (before sharing your screen, say): **Ctrl+Alt+H** hides it and brings it back; the game
+keeps running meanwhile. On GNOME, register the shortcut once with:
+
+```bash
+scripts/atajo-gnome.sh
+```
+
+It takes another key combination (`scripts/atajo-gnome.sh '<Super>o'`) and `--quitar` to remove it. The tray has it
+too («Mostrar / ocultar»). Linux does not let a window show up black in screenshots as Windows or macOS do.
+
 ## Layout
 
 | Folder | What's in it |
