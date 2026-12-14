@@ -332,7 +332,7 @@ Crea una hoja de personaje en pixel art de un paladín para un RPG 2D, con el di
 corta, escudo de cometa azul con cruz dorada, espada corta) y el acabado de la segunda imagen si la adjunto:
 armadura gótica ornamentada, hombreras grabadas, sombreado oscuro y dramático, mucho detalle.
 
-Proporciones heroicas con la cabeza un poco grande (algo menos de un cuarto de la altura), no chibi.
+Proporciones chibi como el resto del grupo: cabeza grande, algo más de un tercio de la altura (unas 2,7 cabezas).
 
 En la misma imagen, el MISMO personaje dos veces, al mismo tamaño, uno al lado del otro, de cuerpo entero:
 1. A la izquierda, DE FRENTE, mirando directamente a la cámara, de pie, brazos un poco separados del cuerpo,
@@ -348,6 +348,10 @@ colores, sombreado por bloques.
 Fondo de un solo color liso, magenta (#FF00FF), sin degradado. Sin sombra en el suelo, sin efectos, sin brillos,
 sin texto, sin marcos. Los dos personajes separados entre sí, sin tocarse ni salirse de la imagen.
 ```
+
+**Ojo:** con dos vistas ChatGPT tiende a dibujar las dos de frente y a alargar el cuerpo. Lo que funcionó con el
+cazador fue pedir **una sola figura de perfil** y adjuntar como referencia de estilo el cazador aprobado
+(`tools/pixel/ref/chatgpt/cazador_ref.webp`): PixelLab crea el personaje desde la vista de perfil.
 
 Guárdala como `tools/pixel/ref/chatgpt/<clase>_ref.png`. Con eso recorto las dos vistas, quito el magenta,
 recupero la cuadrícula de píxeles y se la paso a PixelLab: la vista de frente como referencia para crear el
