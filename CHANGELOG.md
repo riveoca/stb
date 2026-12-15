@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Estoque nuevo**, hecho con PixelLab como el cazador y la sacerdotisa: de perfil, chibi, con la bufanda roja al
+  viento, y reposo en guardia, carrera, estocada, golpe y muerte animados cuadro a cuadro. Sustituye a la marioneta
+  del pack de ChatGPT.
+
 ## [1.20.1] - 2026-12-14
 
 ### Cambiado

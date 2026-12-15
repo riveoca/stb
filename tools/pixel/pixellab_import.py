@@ -52,6 +52,17 @@ HEROES = {
             'death': (['death'], 80, False),
         },
     ),
+    'hero_rapier': dict(
+        src='estoque/v1',
+        anims={
+            'idle': (['idle'], 170, True),
+            'run': (['run'], 70, True),
+            # 'attack' and 'hurt' came with big painted slash arcs; 'estocada' and 'golpe' are the clean redo
+            'attack': (['estocada', 'attack'], [120, 90, 60, 50, 60, 80, 90, 100, 130], False),
+            'hurt': (['golpe', 'hurt'], [50, 60, 70, 70, 80, 80, 90], False),
+            'death': (['death'], 80, False),
+        },
+    ),
     'hero_cazador': dict(
         src='cazador/v1',
         effects=False,
