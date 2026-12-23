@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Dagas nuevas**: el asesino encapuchado, hecho con PixelLab como el cazador, la sacerdotisa y el estoque: de
+  perfil, chibi, con la capa en jirones, y reposo agachado, carrera, doble puñalada, golpe y muerte animados cuadro a
+  cuadro. Sustituye a la marioneta del pack de ChatGPT.
+
 ## [1.20.2] - 2026-12-14
 
 ### Cambiado

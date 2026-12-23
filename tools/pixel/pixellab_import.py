@@ -63,6 +63,16 @@ HEROES = {
             'death': (['death'], 80, False),
         },
     ),
+    'hero_daggers': dict(
+        src='dagas/v1',
+        anims={
+            'idle': (['idle'], 170, True),
+            'run': (['run'], 70, True),
+            'attack': (['attack'], [110, 80, 60, 60, 70, 60, 70, 90, 130], False),
+            'hurt': (['hurt'], [50, 60, 70, 70, 80, 80, 90], False),
+            'death': (['death'], 80, False),
+        },
+    ),
     'hero_cazador': dict(
         src='cazador/v1',
         effects=False,
