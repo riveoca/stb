@@ -17,7 +17,7 @@ const ELITE_DROP_CHANCE = 0.2;
 /** The shop sells someone a piece they lack only when the purse holds this many times its price. */
 const SHOP_MARGIN = 5;
 
-const GOOD_OF: Record<Slot, Good> = { arma: 'armas', armadura: 'armaduras', abalorio: 'abalorios' };
+export const GOOD_OF: Record<Slot, Good> = { arma: 'armas', armadura: 'armaduras', abalorio: 'abalorios' };
 const alive = (b: Battle): Adventurer[] => b.party.filter((a) => a.alive);
 
 /** The weapon as an item (to compare it, or to put it in the bag). */
@@ -70,9 +70,10 @@ export const passivesOf = (a: Adventurer): Set<PassiveKey> =>
 export const activesOf = (a: Adventurer): ActiveKey[] => [a.gear.active, a.armor?.active, a.trinket?.active].filter((p): p is ActiveKey => p !== undefined);
 
 /** Whether `a` can use `it` (a weapon only of their own kind: the weapon makes who they are). */
-const fits = (a: Adventurer, it: Item): boolean => it.slot !== 'arma' || it.weapon === a.weapon;
+export const fits = (a: Adventurer, it: Item): boolean => it.slot !== 'arma' || it.weapon === a.weapon;
 
-function put(a: Adventurer, it: Item): Item | null {
+/** Put `it` on `a`; returns what came off (if it is worth keeping). */
+export function put(a: Adventurer, it: Item): Item | null {
   const before = worn(a, it.slot);
   // the weapon a character comes with (no name of its own) has no worth: it is not kept
   const plain = it.slot === 'arma' && a.gear.name === undefined;

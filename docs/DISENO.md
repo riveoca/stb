@@ -294,10 +294,23 @@ niveles) dan cada vez menos (hasta un 10 %).
 
 ## 6. Misiones
 
-Tablón en cada ciudad, con 3–5 misiones que rotan:
+Hecho (`src/sim/quests.ts`). Un **tablón** en la ciudad con 4 encargos que cambian **cada amanecer**; se pueden
+llevar hasta **3** a la vez (menú ☰ → «Misiones»). Solo se aceptan en la ciudad; en modo automático el grupo coge
+solo los mejor pagados. Se cobran al volver a la ciudad.
 
-| Tipo | Ejemplo |
-|---|---|
+| Tipo | Ejemplo | Cuenta |
+|---|---|---|
+| Caza | Caza 10: Jabalí cornudo | los de esa clase que caen |
+| Oleadas | Despeja 8 oleadas en el campo | oleadas superadas |
+| Monstruos raros | Abate 2 monstruos raros | élites abatidos |
+| Recolección | Trae 6 de cuero | lo que hay en la bolsa (se entrega al cobrar) |
+| Exploración | Descubre 2 lugares nuevos | lugares que quedan en el mapa |
+
+Recompensas, según el piso y el esfuerzo: **oro**, **experiencia** repartida entre los vivos y, a veces,
+**materiales** o una **pieza** poco común o rara. Dejar una misión la quita del todo. Pendiente: misiones de
+historia, escolta y fichas de reclutamiento.
+
+---|---|
 | Caza | Derrota 40 lobos en los Campos del piso 3 |
 | Recolección | Trae 10 hierbas (caen de monstruos o se recolectan) |
 | Exploración | Explora el 50 % del laberinto |
@@ -340,14 +353,21 @@ El panel de inventario muestra cómo está cada mercancía frente a su precio no
 
 ## 7b. Fabricación
 
-La **herrería** de cada ciudad convierte lo farmeado en equipo. Es la forma principal de equiparse para la subida.
+Hecho (`src/data/crafting.ts`, `src/sim/forge.ts`). La **herrería** de la ciudad (menú ☰ → «Herrería», solo en la
+ciudad) convierte lo farmeado en equipo.
 
-- **Materiales** (caen en modo farmeo, según el bioma del piso): mineral, cuero, madera, cristal, partes de
-  monstruo… Cuanto más alto el piso, mejores materiales.
-- **Componentes:** piezas intermedias que se fabrican con materiales (hoja, empuñadura, placa, refuerzo, engarce).
-- **Recetas:** arma o pieza de equipo = componentes + oro. Se desbloquean al abrir pisos y con misiones.
-- **Calidad** del resultado con algo de azar (rareza y afijos), mejor con mejores componentes.
-- Desmontar equipo devuelve parte de los componentes.
+- **Materiales:** los monstruos dejan materiales según lo que son: las bestias cuero y hueso, los acorazados hierro
+  y acero, los no muertos hueso y plata, los espectros plata y cristal, los de fuego obsidiana… (un élite siempre
+  deja, y más). Los fantásticos (mithril, adamantita, madera élfica…) salen raras veces desde su piso. Van en la
+  bolsa, 10 de cada uno por casilla.
+- **Arma:** se elige quién la lleva, el material de la **hoja** (3) y el de la **empuñadura** (2), y se paga el
+  trabajo en oro (sube con el mercado de armas). Sale un arma de su clase con esos materiales (se ven en el dibujo)
+  y una rareza tirada, mejor con materiales buenos. Los únicos llevan su propia arma.
+- **Armadura:** de un material (4): peto de cuero, armadura de hueso, cota de malla, coraza, loriga de plata y las
+  fantásticas.
+- **Desmontar** una pieza de la bolsa devuelve parte de sus materiales (más si es rara).
+- En **modo automático** el grupo forja solo para quien va peor equipado si tiene materiales y oro de sobra.
+- Sin componentes intermedios por ahora (hoja, placa…): se pasa directamente de material a pieza.
 
 ### De qué está hecha un arma (ya en el juego)
 

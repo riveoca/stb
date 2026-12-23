@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import figsJson from '@/assets/figs/figs.json';
 import { spriteOf } from '@/game/Strip';
 import { lookUrl } from '@/game/looks';
-import { decideOnAspirant, type AspirantLine, type ItemLine, type KitLine, type Snapshot, type StatSix } from '@/game/session';
+import { breakDown, decideOnAspirant, dropJob, forgeArm, forgeArmor, takeJob, type AspirantLine, type ItemLine, type KitLine, type MatLine, type Snapshot, type StatSix } from '@/game/session';
+import type { BladeKey, HiltKey } from '@/data/materials';
 import type { Make } from '@/data/materials';
 import type { WeaponKind } from '@/data/weapons';
 import iFood from '@/assets/ui/i_food.png';
@@ -96,7 +97,7 @@ export function Portrait({ weapon, look, make, size, dim = false }: { weapon: st
 
 const SLOT = 24;
 
-function Slot({ icon, colour, count, wear, title, on = false, onClick, faint = false }: { icon?: string; colour?: string; count?: number; wear?: number; title?: string; on?: boolean; onClick?: () => void; faint?: boolean }): React.JSX.Element {
+function Slot({ icon, colour, count, wear, title, on = false, onClick, faint = false, swatch }: { icon?: string; colour?: string; count?: number; wear?: number; title?: string; on?: boolean; onClick?: () => void; faint?: boolean; swatch?: [string, string] }): React.JSX.Element {
   return (
     <button
       type="button"
@@ -119,6 +120,7 @@ function Slot({ icon, colour, count, wear, title, on = false, onClick, faint = f
       }}
     >
       {icon !== undefined && <img src={icon} width={16} height={16} alt="" style={{ imageRendering: 'pixelated', opacity: faint ? 0.6 : 1 }} />}
+      {swatch !== undefined && <Ingot colour={swatch[0]} light={swatch[1]} />}
       {count !== undefined && count > 1 && (
         <span style={{ position: 'absolute', right: 1, bottom: -2, font: "16px/14px 'Jersey 10', monospace", color: INK.k9, textShadow: `1px 1px 0 ${INK.k0}, -1px 0 0 ${INK.k0}` }}>{count}</span>
       )}
@@ -130,6 +132,25 @@ function Slot({ icon, colour, count, wear, title, on = false, onClick, faint = f
     </button>
   );
 }
+
+/** A raw material's picture: a small ingot in its colours. */
+function Ingot({ colour, light, size = 1 }: { colour: string; light: string; size?: number }): React.JSX.Element {
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        flex: 'none',
+        width: 12 * size,
+        height: 8 * size,
+        background: `linear-gradient(${light} 0 ${2 * size}px, ${colour} ${2 * size}px)`,
+        boxShadow: `0 0 0 1px ${INK.k0}`,
+        clipPath: `polygon(${2 * size}px 0, calc(100% - ${2 * size}px) 0, 100% 100%, 0 100%)`,
+      }}
+    />
+  );
+}
+
+const matSlot = (m: MatLine, n: number, i: number): React.JSX.Element => <Slot key={`m${m.key}${i}`} swatch={[m.colour, m.light]} count={n} title={`${m.name}: ${n}`} />;
 
 const itemSlot = (it: ItemLine, pick: string | null, setPick: (id: string | null) => void): React.JSX.Element => (
   <Slot
@@ -143,7 +164,7 @@ const itemSlot = (it: ItemLine, pick: string | null, setPick: (id: string | null
   />
 );
 
-function ItemCard({ it }: { it: ItemLine }): React.JSX.Element {
+function ItemCard({ it, inBag = false }: { it: ItemLine; inBag?: boolean }): React.JSX.Element {
   return (
     <div style={{ display: 'flex', gap: 6 }}>
       <Slot icon={itemUrl(it.icon)} colour={it.colour} />
@@ -159,6 +180,11 @@ function ItemCard({ it }: { it: ItemLine }): React.JSX.Element {
         ))}
         <div style={{ color: INK.gold }}>vale {it.sell} oro</div>
       </div>
+      {inBag && (
+        <button type="button" className="stb-key small" style={{ alignSelf: 'flex-start', marginLeft: 'auto', padding: '0 4px', width: 'auto' }} title={`Desmontar: da ${it.scrap}`} onClick={() => breakDown(it.id)}>
+          Desmontar
+        </button>
+      )}
     </div>
   );
 }
@@ -193,6 +219,7 @@ function Frame({ title, onClose, width, children }: { title: string; onClose: ()
 
 const FOOD_STACK = 10;
 const POTION_STACK = 5;
+const MAT_STACK = 10;
 
 export function InventoryPanel({ game, onClose, onStats }: { game: Snapshot; onClose: () => void; onStats: (who: KitLine) => void }): React.JSX.Element {
   const [pick, setPick] = useState<string | null>(null);
@@ -206,7 +233,8 @@ export function InventoryPanel({ game, onClose, onStats }: { game: Snapshot; onC
   };
   const food = stacks(game.survival.food, FOOD_STACK);
   const potions = stacks(game.potions, POTION_STACK);
-  const free = Math.max(0, game.survival.bagMax - food.length - potions.length - game.bag.length);
+  const mats = game.mats.flatMap((m) => stacks(m.n, MAT_STACK).map((n) => [m, n] as const));
+  const free = Math.max(0, game.survival.bagMax - food.length - potions.length - game.bag.length - mats.length);
   return (
     <Frame title="Inventario" onClose={onClose} width="min(720px, 100%)">
       <div style={{ display: 'flex', gap: 10 }}>
@@ -237,6 +265,7 @@ export function InventoryPanel({ game, onClose, onStats }: { game: Snapshot; onC
             {potions.map((n, i) => (
               <Slot key={`p${i}`} icon={iPotion} count={n} title={`Pociones: ${n}`} />
             ))}
+            {mats.map(([m, n], i) => matSlot(m, n, i))}
             {game.bag.map((it) => itemSlot(it, pick, setPick))}
             {Array.from({ length: free }, (_, i) => (
               <Slot key={`e${i}`} />
@@ -244,7 +273,7 @@ export function InventoryPanel({ game, onClose, onStats }: { game: Snapshot; onC
           </div>
           <div style={{ marginTop: 4, minHeight: 40 }}>
             {picked !== null ? (
-              <ItemCard it={picked} />
+              <ItemCard it={picked} inBag={game.bag.some((x) => x.id === picked.id)} />
             ) : (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} title="Precio de cada cosa frente al normal: comprar mucho lo sube, vender mucho lo baja">
                 {game.market.map((m) => {
@@ -410,6 +439,219 @@ export function StatsPanel({ who, game, onClose }: { who: StatsSubject; game: Sn
           </span>
         </div>
         <Hexagon six={who.six} ref={avg} scale={scale} size={118} />
+      </div>
+    </Frame>
+  );
+}
+
+// ── The board ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function Job({ q, children }: { q: Snapshot['quests'][number]; children?: React.ReactNode }): React.JSX.Element {
+  const line: React.CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+  if (!q.taken) {
+    // on the board: one line each, what and what it pays (all of it on hover)
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} title={`${q.text}. Recompensa: ${q.reward}`}>
+        <span style={{ ...line, flex: '1 1 auto', color: INK.k9 }}>{q.text}</span>
+        <span style={{ ...line, flex: '0 1 auto', maxWidth: '45%', color: INK.gold }}>{q.reward}</span>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }} title={`Recompensa: ${q.reward}`}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ ...line, color: q.ready ? INK.good : INK.k9 }}>{q.ready ? `✓ ${q.text}` : q.text}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ flex: 1 }}>
+            <Bar share={q.progress / Math.max(1, q.need)} colour={q.ready ? INK.good : INK.gold} />
+          </span>
+          <span style={{ color: INK.k6 }}>
+            {q.progress}/{q.need}
+          </span>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function QuestsPanel({ game, onClose }: { game: Snapshot; onClose: () => void }): React.JSX.Element {
+  const mine = game.quests.filter((q) => q.taken);
+  const offered = game.quests.filter((q) => !q.taken);
+  const inTown = game.setting === 'ciudad';
+  const full = mine.length >= game.questMax;
+  return (
+    <Frame title="Tablón de misiones" onClose={onClose} width="min(720px, 100%)">
+      <div style={{ display: 'flex', gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div style={{ color: INK.goldHi }}>
+            Aceptadas {mine.length}/{game.questMax}
+            <span style={{ color: INK.k6 }}> · se cobran al volver</span>
+          </div>
+          {mine.length === 0 && <div style={{ color: INK.k6 }}>Ninguna todavía.</div>}
+          {mine.map((q) => (
+            <Job key={q.id} q={q}>
+              <button type="button" className="stb-key small" title="Dejarla (desaparece)" onClick={() => dropJob(q.id)}>
+                ✕
+              </button>
+            </Job>
+          ))}
+        </div>
+        <div style={{ flex: 1.5, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div style={{ color: INK.goldHi }}>
+            En el tablón<span style={{ color: INK.k6 }}> · cambian cada amanecer</span>
+          </div>
+          {offered.length === 0 && <div style={{ color: INK.k6 }}>{inTown ? 'No queda nada.' : 'Se ve al volver a la ciudad.'}</div>}
+          {offered.map((q) => (
+            <Job key={q.id} q={q}>
+              <button
+                type="button"
+                className="stb-key small"
+                disabled={!inTown || full}
+                title={!inTown ? 'Solo en la ciudad' : full ? `Ya tienes ${game.questMax}` : 'Aceptar'}
+                style={{ width: 'auto', padding: '0 4px', opacity: !inTown || full ? 0.5 : 1 }}
+                onClick={() => takeJob(q.id)}
+              >
+                Aceptar
+              </button>
+            </Job>
+          ))}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+// ── The smithy ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function Chip({ label, have, need, on, onClick, colour }: { label: string; have: number; need: number; on: boolean; onClick: () => void; colour?: [string, string] }): React.JSX.Element {
+  const ok = have >= need;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`${label}: tienes ${have}, hacen falta ${need}`}
+      style={{
+        all: 'unset',
+        cursor: 'pointer',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 3,
+        padding: '0 3px',
+        background: on ? '#3a2a40' : '#151a2b',
+        boxShadow: `inset 0 0 0 1px ${on ? INK.goldHi : '#303c55'}`,
+        color: ok ? INK.k9 : INK.k6,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {colour !== undefined && <Ingot colour={colour[0]} light={colour[1]} />}
+      {label}
+      <span style={{ color: ok ? INK.good : RISK_TONE.alto }}>
+        {have}/{need}
+      </span>
+    </button>
+  );
+}
+
+export function ForgePanel({ game, onClose }: { game: Snapshot; onClose: () => void }): React.JSX.Element {
+  const f = game.forge;
+  const [kind, setKind] = useState<'arma' | 'armadura'>('arma');
+  const [who, setWho] = useState<string>(f.who[0]?.id ?? '');
+  const [blade, setBlade] = useState<BladeKey | null>(null);
+  const [hilt, setHilt] = useState<HiltKey | null>(null);
+  const [armour, setArmour] = useState<string | null>(null);
+  const inTown = game.setting === 'ciudad';
+  const member = f.who.find((m) => m.id === who) ?? f.who[0];
+  // the plain materials always, the rare ones once some are carried
+  const shown = <T extends { have: number }>(xs: T[], base: number): T[] => xs.filter((x, i) => i < base || x.have > 0);
+  const blades = shown(f.blades, 6);
+  const hilts = shown(f.hilts, 5);
+  const bladeOk = blade !== null && (f.blades.find((x) => x.key === blade)?.have ?? 0) >= (blade === hilt ? 5 : 3);
+  const hiltOk = hilt !== null && (f.hilts.find((x) => x.key === hilt)?.have ?? 0) >= (blade === hilt ? 5 : 2);
+  const armourOk = armour !== null && (() => {
+    const r = f.armours.find((x) => x.key === armour);
+    return r !== undefined && r.have >= r.need;
+  })();
+  const price = f.gold[kind];
+  const can = inTown && member !== undefined && game.gold >= price && (kind === 'arma' ? member.canArm && bladeOk && hiltOk : armourOk);
+  const why = !inTown
+    ? 'La herrería está en la ciudad.'
+    : member === undefined
+      ? ''
+      : kind === 'arma' && !member.canArm
+        ? `${member.name} lleva su propia arma.`
+        : game.gold < price
+          ? `Falta oro (${price}).`
+          : kind === 'arma' && (blade === null || hilt === null)
+            ? 'Elige la hoja y la empuñadura.'
+            : kind === 'armadura' && armour === null
+              ? 'Elige una armadura.'
+              : !can
+                ? 'Faltan materiales.'
+                : '';
+  return (
+    <Frame title="Herrería" onClose={onClose} width="min(760px, 100%)">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+          {(['arma', 'armadura'] as const).map((k) => (
+            <button key={k} type="button" className={`stb-key small${kind === k ? ' gold' : ''}`} style={{ width: 'auto', padding: '0 4px' }} onClick={() => setKind(k)}>
+              {k === 'arma' ? 'Arma' : 'Armadura'}
+            </button>
+          ))}
+          <span style={{ color: INK.k6 }}>para</span>
+          {f.who.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`stb-key small${member?.id === m.id ? ' gold' : ''}`}
+              style={{ width: 'auto', padding: '0 4px', opacity: kind === 'arma' && !m.canArm ? 0.5 : 1 }}
+              title={m.weapon}
+              onClick={() => setWho(m.id)}
+            >
+              {m.name}
+            </button>
+          ))}
+        </div>
+        {kind === 'arma' ? (
+          <>
+            <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ color: INK.goldHi, width: 80 }}>Hoja</span>
+              {blades.map((x) => (
+                <Chip key={x.key} label={x.name} have={x.have} need={x.need} on={blade === x.key} colour={x.swatch} onClick={() => setBlade(x.key)} />
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ color: INK.goldHi, width: 80 }}>Empuñadura</span>
+              {hilts.map((x) => (
+                <Chip key={x.key} label={x.name} have={x.have} need={x.need} on={hilt === x.key} colour={x.swatch} onClick={() => setHilt(x.key)} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+            {f.armours.filter((x, i) => i < 5 || x.have > 0).map((x) => (
+              <Chip key={x.key} label={`${x.name} (${x.mat})`} have={x.have} need={x.need} on={armour === x.key} colour={x.swatch} onClick={() => setArmour(x.key)} />
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            className={`stb-key small${can ? ' gold' : ''}`}
+            disabled={!can}
+            style={{ width: 'auto', padding: '0 6px', opacity: can ? 1 : 0.5 }}
+            onClick={() => {
+              if (member === undefined) return;
+              if (kind === 'arma' && blade !== null && hilt !== null) forgeArm(member.id, blade, hilt);
+              if (kind === 'armadura' && armour !== null) forgeArmor(member.id, armour);
+            }}
+          >
+            Forjar · {price} oro
+          </button>
+          <span style={{ color: why === '' ? INK.k6 : RISK_TONE.alto }}>{why === '' ? 'Lo que lleva ahora va a la bolsa.' : why}</span>
+          <span style={{ marginLeft: 'auto', color: INK.gold }}>{game.gold} oro</span>
+        </div>
       </div>
     </Frame>
   );

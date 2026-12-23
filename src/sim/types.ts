@@ -7,6 +7,7 @@ import type { RequestKind } from '@/data/aspirants';
 import type { Mood } from '@/data/moods';
 import type { Rng } from './rng';
 import type { Row, WeaponKind } from '@/data/weapons';
+import type { MatKey } from '@/data/crafting';
 
 // The battle's state. Plain data only (serializable for saves and offline runs); the functions in battle.ts
 // advance it. Ids are stable strings for adventurers (they live across battles) and numbers for foes.
@@ -198,6 +199,27 @@ export interface Aspirant {
   askIn: number;
 }
 
+/** Raw materials the party carries (data/crafting): how many of each. */
+export type Mats = Partial<Record<MatKey, number>>;
+
+export type QuestKind = 'caza' | 'oleadas' | 'elite' | 'materiales' | 'lugar';
+
+/** A job from the town's board (docs/DISENO.md §6, sim/quests). Offered on the board until taken; once taken it
+ *  counts what the party does, and is paid in town when done. */
+export interface Quest {
+  id: string;
+  kind: QuestKind;
+  /** As the board says it. */
+  text: string;
+  need: number;
+  done: number;
+  /** Hunt: the monster kind (data/biomes foe key). Gathering: the material. */
+  foe?: string;
+  mat?: MatKey;
+  reward: { gold: number; xp: number; mats?: Mats; item?: Rarity };
+  taken: boolean;
+}
+
 export interface Fallen {
   name: string;
   level: number;
@@ -276,6 +298,12 @@ export interface Battle {
   bag: Item[];
   /** Prices right now (sim/market): what each kind of thing costs against its base. */
   market: Market;
+  /** Raw materials in the bag (data/crafting): they stack, sim/forge. */
+  mats: Mats;
+  /** The board's jobs, offered and taken (sim/quests). */
+  quests: Quest[];
+  /** The board's own dice (what is offered), apart from the rest. */
+  questRng: Rng;
 }
 
 /** What happened during a step, for the renderer, the log and the tests. */

@@ -7,6 +7,18 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Tablón de misiones** (menú ☰ → «Misiones»): cuatro encargos que cambian cada amanecer (cazar un monstruo,
+  despejar oleadas, abatir monstruos raros, traer materiales, descubrir lugares). Se llevan hasta tres, se aceptan
+  en la ciudad y se cobran al volver: oro, experiencia y a veces materiales o una pieza. En modo automático el grupo
+  las coge solo.
+- **Herrería** (menú ☰ → «Herrería», en la ciudad): los monstruos dejan materiales según lo que son (cuero, hueso,
+  hierro, plata, cristal, obsidiana… y los fantásticos más arriba), que se apilan en la bolsa. Con ellos se forja un
+  arma eligiendo el material de la hoja y el de la empuñadura, o una armadura, pagando el trabajo en oro. En el
+  inventario se puede **desmontar** una pieza para recuperar materiales. En modo automático el grupo forja solo para
+  quien va peor equipado.
+
 ## [1.20.5] - 2026-12-23
 
 ### Añadido

@@ -13,6 +13,8 @@ import type { Adventurer, Battle, Foe, SimEvent } from './types';
 export const BAG_SLOTS = 20;
 export const FOOD_STACK = 10;
 export const POTION_STACK = 5;
+/** Raw materials (sim/forge) stack MAT_STACK of a kind a slot. */
+export const MAT_STACK = 10;
 export const MAX_FOOD = 20;
 export const POTION_STOCK = 5;
 /** Prices in town, from the market (sim/market): a ration, a potion, a point of the smith's mending. */
@@ -20,7 +22,8 @@ export const foodPrice = (b: Battle): number => priceOf(b, 'comida', BASE_PRICE.
 export const potionPrice = (b: Battle): number => priceOf(b, 'pociones', BASE_PRICE.pociones);
 export const repairPrice = (b: Battle): number => Math.max(0.1, BASE_PRICE.herreria * floorScale(b.floor) * b.market.herreria);
 /** Slots the bag has taken. */
-export const bagUsed = (b: Battle): number => Math.ceil(b.food / FOOD_STACK) + Math.ceil(b.potions / POTION_STACK) + b.bag.length;
+export const bagUsed = (b: Battle): number =>
+  Math.ceil(b.food / FOOD_STACK) + Math.ceil(b.potions / POTION_STACK) + b.bag.length + Object.values(b.mats ?? {}).reduce((s, n) => s + Math.ceil((n ?? 0) / MAT_STACK), 0);
 const bagRoom = (b: Battle): number => Math.max(0, BAG_SLOTS - bagUsed(b));
 /** How many more rations / potions fit: what is left of the current stack plus the free slots. */
 export const foodRoom = (b: Battle): number => Math.max(0, (Math.ceil(b.food / FOOD_STACK) * FOOD_STACK - b.food) + bagRoom(b) * FOOD_STACK);

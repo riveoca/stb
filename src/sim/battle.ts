@@ -35,7 +35,9 @@ import { aspirantsDeath, aspirantsFoeDown, aspirantsRetreat, aspirantsWaveCleare
 import { maybeEncounter, startEncounter } from './encounters';
 import { assessRisk, RETREAT_AT, retreatChance } from './risk';
 import { mitigate, statsOf, xpToNext } from './stats';
-import type { Adventurer, Aspirant, Battle, Foe, Mod, Mode, Place, RetreatPolicy, Setting, SimEvent } from './types';
+import type { Adventurer, Aspirant, Battle, Foe, Mats, Mod, Mode, Place, Quest, RetreatPolicy, Setting, SimEvent } from './types';
+import { autoForge, foeMats } from './forge';
+import { autoTake, cashQuests, freshBoard, questsFoeDown, questsWave } from './quests';
 
 // The fight, advanced in fixed steps (docs/DISENO.md §5). Deterministic: everything random comes from the battle's
 // own seeded rng. `step` MUTATES the battle it is given and returns what happened; clone first to keep the old one.
@@ -106,6 +108,9 @@ export interface BattleSetup {
   /** Survival carried from the last battle (rations, morale); a new run starts full and at START_MORALE. */
   food?: number;
   morale?: number;
+  /** Raw materials and the board's jobs carried from the last battle (sim/forge, sim/quests). */
+  mats?: Mats;
+  quests?: Quest[];
 }
 
 export function createBattle(setup: BattleSetup): Battle {
@@ -163,6 +168,9 @@ export function createBattle(setup: BattleSetup): Battle {
     morale: setup.morale ?? START_MORALE,
     aspirantIn: 0,
     // Mixed with the hour and who already waits, so a loaded game doesn't roll the same newcomers again.
+    mats: { ...(setup.mats ?? {}) },
+    quests: (setup.quests ?? []).map((q) => ({ ...q, reward: { ...q.reward } })),
+    questRng: makeRng((setup.seed ^ 0x9e57b0a2 ^ Math.imul(Math.floor(setup.clock ?? 0), 0x165667b1)) >>> 0),
     aspRng: makeRng((setup.seed ^ 0x5a17a5 ^ Math.imul(Math.floor(setup.clock ?? 0), 0x9e3779b1) ^ Math.imul(setup.aspirants?.length ?? 0, 0x85ebca6b)) >>> 0),
   };
 }
@@ -179,6 +187,7 @@ export function step(b: Battle): SimEvent[] {
     if (!isNight(b)) {
       survivalDawn(b, events);
       marketDay(b, events);
+      freshBoard(b);
     }
   }
   // The rest spot: patience runs, someone new may come, a met request becomes a question (and waits for it).
@@ -238,6 +247,7 @@ export function step(b: Battle): SimEvent[] {
     b.waveDelay = WAVE_GAP_MS;
     aspirantsWaveCleared(b);
     survivalWaveCleared(b);
+    questsWave(b);
     tickMods(b);
     maybeEncounter(b, events);
   } else checkLowLife(b, events);
@@ -254,10 +264,15 @@ export function run(b: Battle, ms: number): SimEvent[] {
 /** A step in town: the party rests, something may come up now and then, and when the time is up (or a journey
  *  to a place is waiting) it sets out for the fields. */
 function inTown(b: Battle, events: SimEvent[]): void {
+  // the board: a new run (or an old save) finds it full; playing on its own, the party takes its jobs
+  if (b.quests.length === 0) freshBoard(b);
+  cashQuests(b, events);
+  autoTake(b);
   // Resting is a choice: the inn (gold) or out in the open (free, half). Nobody heals just by standing around.
   if (!b.rested) {
     b.rested = true;
     trade(b, events);
+    autoForge(b, events);
     townErrands(b, events);
     const worn = (a: Adventurer): boolean => a.hp < statsOf(a).maxHp || (a.fatigue ?? 0) >= TIRED || (a.stress ?? 0) >= UNEASY;
     if (b.party.some((a) => a.alive && worn(a))) return startEncounter(b, 'lodging', events);
@@ -403,6 +418,8 @@ function foeDown(b: Battle, foe: Foe, events: SimEvent[], goldMult = 1): void {
   aspirantsFoeDown(b, foe);
   survivalFoeDown(b, foe, events);
   dropLoot(b, foe, events);
+  foeMats(b, foe, events);
+  questsFoeDown(b, foe);
   const alive = b.party.filter((a) => a.alive);
   const share = foe.xp / Math.max(1, alive.length);
   // little to learn from foes far beneath you
@@ -411,7 +428,7 @@ function foeDown(b: Battle, foe: Foe, events: SimEvent[], goldMult = 1): void {
 }
 
 /** True when `a` went up a level. */
-function gainXp(a: Adventurer, xp: number, events: SimEvent[]): boolean {
+export function gainXp(a: Adventurer, xp: number, events: SimEvent[]): boolean {
   let leveled = false;
   a.xp += xp;
   while (a.xp >= xpToNext(a.level)) {

@@ -1,6 +1,6 @@
 import type { Item } from '@/data/items';
 import type { Market } from '@/sim/market';
-import type { Adventurer, Aspirant, Fallen, Mode, Place } from '@/sim/types';
+import type { Adventurer, Aspirant, Fallen, Mats, Mode, Place, Quest } from '@/sim/types';
 
 // The saved run: what carries from one outing to the next (docs/DISENO.md §4c) — the floor, the party as it is
 // (levels, gear, traits, wounds), the purse, the map, the hour, the mode and the monument. A game loaded from it
@@ -29,6 +29,9 @@ export interface SaveData {
   /** Equipment in the bag and the market's prices (older saves: none, base prices). */
   bag?: Item[];
   market?: Market;
+  /** Raw materials and the board's jobs (older saves: none; the board fills on reaching town). */
+  mats?: Mats;
+  quests?: Quest[];
   savedAt: number;
 }
 
@@ -88,6 +91,8 @@ function valid(d: unknown): d is SaveData {
     Array.isArray(s.places) &&
     Array.isArray(s.monument) &&
     (s.aspirants === undefined || Array.isArray(s.aspirants)) &&
+    (s.quests === undefined || Array.isArray(s.quests)) &&
+    (s.mats === undefined || (typeof s.mats === 'object' && s.mats !== null)) &&
     Array.isArray(s.party) &&
     s.party.length > 0 &&
     s.party.some((a) => a.isPlayer && a.alive) &&

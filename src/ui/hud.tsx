@@ -28,6 +28,8 @@ import iGrow from '@/assets/ui/i_grow.png';
 import iSword from '@/assets/ui/i_sword.png';
 import iPower from '@/assets/ui/i_power.png';
 import iMenu from '@/assets/ui/i_menu.png';
+import iBoard from '@/assets/ui/i_board.png';
+import iAnvil from '@/assets/ui/i_anvil.png';
 import btn from '@/assets/ui/ui_btn.png';
 import btnGold from '@/assets/ui/ui_btn_gold.png';
 import plate from '@/assets/ui/ui_bar.png';
@@ -264,7 +266,7 @@ function short(n: number): string {
 }
 
 /** The actions: who decides, leaving town, the map, and the other view. */
-export function Actions({ game, onMap, onAspirants, onInventory, onView, viewIcon, viewTitle, small = false, menu = false }: { game: Snapshot; onMap: () => void; onAspirants?: () => void; onInventory?: () => void; onView?: () => void; viewIcon?: string; viewTitle?: string; small?: boolean; menu?: boolean }): React.JSX.Element {
+export function Actions({ game, onMap, onAspirants, onInventory, onJobs, onForge, onView, viewIcon, viewTitle, small = false, menu = false }: { game: Snapshot; onMap: () => void; onAspirants?: () => void; onInventory?: () => void; onJobs?: () => void; onForge?: () => void; onView?: () => void; viewIcon?: string; viewTitle?: string; small?: boolean; menu?: boolean }): React.JSX.Element {
   const active = game.mode === 'active';
   if (menu) {
     // Short of room: who decides stays at hand, the rest goes in a drop-down
@@ -283,6 +285,8 @@ export function Actions({ game, onMap, onAspirants, onInventory, onView, viewIco
               {game.setting === 'ciudad' && <Item icon={iField} label={small ? 'Al campo' : 'Salir al campo'} onClick={() => { setOut(); close(); }} />}
               {game.places.length > 0 && <Item icon={iMap} label="Mapa" n={game.places.length} onClick={() => { onMap(); close(); }} />}
               {game.aspirants.length > 0 && onAspirants !== undefined && <Item icon={iParty} label="Aspirantes" n={game.aspirants.length} onClick={() => { onAspirants(); close(); }} />}
+              {onJobs !== undefined && <Item icon={iBoard} label="Misiones" n={((r) => (r > 0 ? `${r}✓` : game.quests.some((q) => q.taken) ? game.quests.filter((q) => q.taken).length : undefined))(game.quests.filter((q) => q.ready).length)} onClick={() => { onJobs(); close(); }} />}
+              {onForge !== undefined && game.setting === 'ciudad' && <Item icon={iAnvil} label="Herrería" onClick={() => { onForge(); close(); }} />}
               {onInventory !== undefined && <Item icon={iSword} label="Inventario" n={game.bag.length > 0 ? game.bag.length : undefined} onClick={() => { onInventory(); close(); }} />}
               {onView !== undefined && viewIcon !== undefined && <Item icon={viewIcon} label={viewTitle ?? ''} onClick={() => { close(); onView(); }} />}
               {import.meta.env.DEV && <Item icon={iSkull} label={small ? 'Revivir' : 'Trampa: revivir'} onClick={() => { reviveFallen(); close(); }} />}

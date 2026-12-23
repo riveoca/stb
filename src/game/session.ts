@@ -17,6 +17,10 @@ import { itemTraits, RARITIES, type Item, type Slot } from '@/data/items';
 import type { Adventurer, Battle, Decision, Fallen, Mode, Setting, SimEvent } from '@/sim/types';
 import { isTauri } from '@/platform/tauri';
 import { clearSave, readSave, writeSave } from './save';
+import { ARMOURS, ARMOUR_COST, BLADE_COST, HILT_COST, MATS, type MatKey } from '@/data/crafting';
+import { BLADES, HILTS, type BladeKey, type HiltKey } from '@/data/materials';
+import { canArm, dismantle, forgeArmour, forgeGold, forgeWeapon, matList, matsOf, scrapOf } from '@/sim/forge';
+import { MAX_TAKEN, dropQuest, progress, ready, rewardText, takeQuest } from '@/sim/quests';
 
 // The running game for phase 2: one battle on a floor's fields, advanced in real time. When it ends — the party got
 // away, or the player died — it pauses with a message and starts again in town: after a retreat the survivors
@@ -60,6 +64,8 @@ export interface ItemLine {
   sell: number;
   /** Its picture (assets/items). */
   icon: string;
+  /** What breaking it down gives (sim/forge), as said. */
+  scrap: string;
 }
 
 /** The six numbers of the stats hexagon. */
@@ -143,6 +149,34 @@ export interface SurvivalLine {
   levels: ReturnType<typeof levels>;
 }
 
+export interface QuestLine {
+  id: string;
+  text: string;
+  need: number;
+  progress: number;
+  reward: string;
+  taken: boolean;
+  ready: boolean;
+}
+
+export interface MatLine {
+  key: MatKey;
+  name: string;
+  n: number;
+  /** Its swatch: a mid and a light colour of its ramp. */
+  colour: string;
+  light: string;
+}
+
+/** What the smith can do: the work's price, the materials there are for each part, who can be armed. */
+export interface ForgeLine {
+  gold: { arma: number; armadura: number };
+  blades: { key: BladeKey; name: string; have: number; need: number; swatch: [string, string] }[];
+  hilts: { key: HiltKey; name: string; have: number; need: number; swatch: [string, string] }[];
+  armours: { key: string; name: string; mat: string; have: number; need: number; swatch: [string, string] }[];
+  who: { id: string; name: string; weapon: string; canArm: boolean }[];
+}
+
 export interface Snapshot {
   floor: number;
   /** Where the party is (town: safe, no waves), and in town the seconds left before setting out. */
@@ -175,6 +209,12 @@ export interface Snapshot {
   kit: KitLine[];
   bag: ItemLine[];
   market: { good: string; index: number }[];
+  /** The board (sim/quests): offered and taken jobs, and how many can be taken. */
+  quests: QuestLine[];
+  questMax: number;
+  /** Raw materials carried, and the smithy (sim/forge). */
+  mats: MatLine[];
+  forge: ForgeLine;
 }
 
 export const useGame = create<Snapshot>(() => ({
@@ -200,6 +240,10 @@ export const useGame = create<Snapshot>(() => ({
   kit: [],
   bag: [],
   market: [],
+  quests: [],
+  questMax: MAX_TAKEN,
+  mats: [],
+  forge: { gold: { arma: 0, armadura: 0 }, blades: [], hilts: [], armours: [], who: [] },
   survival: { food: MAX_FOOD, foodMax: MAX_FOOD, bag: MAX_FOOD, bagMax: BAG_SLOTS, morale: START_MORALE, stress: 0, stressWho: '', fatigue: 0, fatigueWho: '', levels: { food: 'bien', mind: 'bien', rest: 'bien', morale: 'bien' } },
 }));
 
@@ -251,6 +295,27 @@ export function reviveFallen(): void {
   if (import.meta.env.DEV) current()?.reviveFallen();
 }
 
+/** The board and the smithy (in town). */
+export function takeJob(id: string): void {
+  current()?.act((b) => takeQuest(b, id));
+}
+export function dropJob(id: string): void {
+  current()?.act((b) => dropQuest(b, id));
+}
+export function forgeArm(who: string, blade: BladeKey, hilt: HiltKey): void {
+  current()?.act((b, ev) => forgeWeapon(b, who, blade, hilt, ev) !== null);
+}
+export function forgeArmor(who: string, recipe: string): void {
+  current()?.act((b, ev) => forgeArmour(b, who, recipe, ev) !== null);
+}
+export function breakDown(itemId: string): void {
+  current()?.act((b, ev) => dismantle(b, itemId, ev));
+}
+/** What breaking a piece down would give, as said. */
+function scrapText(it: Item): string {
+  return (Object.entries(scrapOf(it)) as [MatKey, number][]).map(([k, n]) => `${n} ${MATS[k].name}`).join(', ');
+}
+
 /** Switch between farm and active mode. */
 export function switchMode(mode: Mode): void {
   current()?.switchMode(mode);
@@ -281,6 +346,8 @@ export class Session {
         potions: saved.potions ?? START_POTIONS,
         ...(saved.bag !== undefined ? { bag: saved.bag } : {}),
         ...(saved.market !== undefined ? { market: saved.market } : {}),
+        ...(saved.mats !== undefined ? { mats: saved.mats } : {}),
+        ...(saved.quests !== undefined ? { quests: saved.quests } : {}),
         gold: saved.gold,
         places: saved.places,
         setting: 'ciudad',
@@ -333,11 +400,22 @@ export class Session {
       potions: b.potions,
       bag: b.bag,
       market: b.market,
+      mats: b.mats,
+      quests: b.quests,
     });
   }
 
   answer(key: string): void {
     this.took(choose(this.battle, key));
+  }
+
+  /** Something done from a panel (the board, the smithy): show it and save. */
+  act(f: (b: Battle, events: SimEvent[]) => boolean): void {
+    const events: SimEvent[] = [];
+    if (!f(this.battle, events)) return;
+    this.took(events);
+    this.publish(useGame.getState().message);
+    this.save();
   }
 
   aspirant(id: string, key: string): void {
@@ -390,7 +468,7 @@ export class Session {
     const names = new Set(back.map((a) => a.name));
     useGame.setState({ monument: monument.filter((f) => !names.has(f.name)) });
     b.fallen = [];
-    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale, bag: b.bag, market: b.market });
+    this.battle = createBattle({ seed: this.seed, floor: b.floor, party: [...alive, ...back], mode: useGame.getState().mode, potions: START_POTIONS, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale, bag: b.bag, market: b.market, mats: b.mats, quests: b.quests });
     this.noticeLeft = NOTICE_MS;
     useGame.setState({ notice: `Trampa: vuelven ${back.map((a) => a.name).join(' y ')}.` });
     this.publish(null);
@@ -481,7 +559,7 @@ export class Session {
     // the inn (gold) or sleeping out (data 'lodging'), and the smith and the shops take their gold.
     this.battle = over
       ? createBattle({ seed: this.seed, floor: START_FLOOR, party: startingParty(), mode: useGame.getState().mode, potions: START_POTIONS, gold: 0, setting: 'ciudad', rested: false, clock: b.clock })
-      : createBattle({ seed: this.seed, floor: b.floor, party: b.party.filter((a) => a.alive), mode: useGame.getState().mode, potions: b.potions, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale, bag: b.bag, market: b.market });
+      : createBattle({ seed: this.seed, floor: b.floor, party: b.party.filter((a) => a.alive), mode: useGame.getState().mode, potions: b.potions, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale, bag: b.bag, market: b.market, mats: b.mats, quests: b.quests });
     this.publish(null);
     this.save();
   }
@@ -553,6 +631,16 @@ export class Session {
           };
         }),
       bag: b.bag.map((it) => itemLine(b, it)),
+      quests: b.quests.map((q) => ({ id: q.id, text: q.text, need: q.need, progress: progress(b, q), reward: rewardText(q.reward), taken: q.taken, ready: ready(b, q) })),
+      questMax: MAX_TAKEN,
+      mats: matList(b).map(({ key, n }) => ({ key, name: MATS[key].name, n, colour: swatchOf(key)[0], light: swatchOf(key)[1] })),
+      forge: {
+        gold: { arma: forgeGold(b, 'arma'), armadura: forgeGold(b, 'armadura') },
+        blades: (Object.keys(BLADES) as BladeKey[]).map((k) => ({ key: k, name: BLADES[k].name, have: matsOf(b, k), need: BLADE_COST, swatch: swatchOf(k) })),
+        hilts: (Object.keys(HILTS) as HiltKey[]).map((k) => ({ key: k, name: HILTS[k].name, have: matsOf(b, k), need: HILT_COST, swatch: swatchOf(k) })),
+        armours: ARMOURS.map((r) => ({ key: r.key, name: r.name, mat: MATS[r.mat].name, have: matsOf(b, r.mat), need: ARMOUR_COST, swatch: swatchOf(r.mat) })),
+        who: b.party.filter((a) => a.alive).map((a) => ({ id: a.id, name: a.isPlayer && a.name !== 'Tú' ? `${a.name} (tú)` : a.name, weapon: WEAPONS[a.weapon].name, canArm: canArm(a) })),
+      },
       market: (Object.keys(b.market) as Good[]).map((g) => ({ good: GOOD_NAME[g], index: b.market[g] })),
       party: b.party.map((a) => ({
         id: a.id,
@@ -564,6 +652,12 @@ export class Session {
       })),
     });
   }
+}
+
+/** A material's two colours for its little ingot: a mid one and a light one of its ramp. */
+function swatchOf(k: MatKey): [string, string] {
+  const r = MATS[k].ramp;
+  return [r[2] ?? '#888', r[4] ?? r.at(-1) ?? '#ccc'];
 }
 
 function itemLine(b: Battle, it: Item): ItemLine {
@@ -581,10 +675,11 @@ function itemLine(b: Battle, it: Item): ItemLine {
     makeName: it.weapon !== undefined && it.make !== undefined ? makeName(it.weapon, it.make) : null,
     sell: sellPrice(b, it),
     icon: iconOf(it),
+    scrap: scrapText(it),
   };
 }
 
-const ARMOUR_ICON: [string, string][] = [['Jubón', 'a_leather'], ['Peto', 'a_leather'], ['Coraza', 'a_plate'], ['Brigantina', 'a_plate']];
+const ARMOUR_ICON: [string, string][] = [['Jubón', 'a_leather'], ['Peto', 'a_leather'], ['Armadura de hueso', 'a_leather'], ['Coraza', 'a_plate'], ['Brigantina', 'a_plate']];
 const TRINKET_ICON: [string, string][] = [['Anillo', 't_ring'], ['Brazalete', 't_bracelet']];
 
 /** Which picture a piece gets (assets/items): a weapon by its kind, armour and trinkets by what they are. */

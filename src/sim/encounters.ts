@@ -2,6 +2,7 @@ import { ENCOUNTERS, type EncounterDef, type OptionDef } from '@/data/encounters
 import { FOE_BASE, FOE_GROWTH } from '@/data/foes';
 import { randomRecruit } from '@/data/names';
 import type { WeaponKind } from '@/data/weapons';
+import { questsPlace } from './quests';
 import { addMod, die, isNight, spawnWave } from './battle';
 import { choose, offer } from './decisions';
 import { chance, next, range } from './rng';
@@ -438,6 +439,7 @@ export class Kit {
       vars: { ...keep, ...extra },
     };
     this.b.places.push(place);
+    questsPlace(this.b);
     this.v.place = place.id;
     this.say(`Queda en el mapa: ${name}.`);
     return place;

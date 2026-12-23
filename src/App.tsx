@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStrip } from '@/game/Strip';
 import { answer, goBack, useGame, type Snapshot } from '@/game/session';
-import { AspirantsPanel, InventoryPanel, StatsPanel, type StatsSubject } from '@/ui/Panels';
+import { AspirantsPanel, ForgePanel, InventoryPanel, QuestsPanel, StatsPanel, type StatsSubject } from '@/ui/Panels';
 import { Actions, Details, EXPAND_ICON, HUD_CSS, INK, PLATE, Readings, RISK_TONE, SHRINK_ICON } from '@/ui/hud';
 import type { Decision } from '@/sim/types';
 import { ART_H, ART_W, COMPACT, FULL } from '@/game/layout';
@@ -78,6 +78,8 @@ export function App(): React.JSX.Element {
   const restAt = 8 + Math.max(infoW, 120) + 4;
   const [showAspirants, setShowAspirants] = useState(false);
   const [showKit, setShowKit] = useState(false);
+  const [showJobs, setShowJobs] = useState(false);
+  const [showForge, setShowForge] = useState(false);
   const [stats, setStats] = useState<StatsSubject | null>(null);
   const viewport = useViewportWidth();
   // Compact: the band spans the screen; each side keeps clear of the dock in the middle.
@@ -159,14 +161,34 @@ export function App(): React.JSX.Element {
             onMap={() => {
               setShowMap(!showMap);
               setShowAspirants(false);
+              setShowJobs(false);
+              setShowForge(false);
             }}
             onAspirants={() => {
               setShowAspirants(!showAspirants);
               setShowMap(false);
               setShowKit(false);
+              setShowJobs(false);
+              setShowForge(false);
             }}
             onInventory={() => {
               setShowKit(!showKit);
+              setShowMap(false);
+              setShowAspirants(false);
+              setShowJobs(false);
+              setShowForge(false);
+            }}
+            onJobs={() => {
+              setShowJobs(!showJobs);
+              setShowForge(false);
+              setShowKit(false);
+              setShowMap(false);
+              setShowAspirants(false);
+            }}
+            onForge={() => {
+              setShowForge(!showForge);
+              setShowJobs(false);
+              setShowKit(false);
               setShowMap(false);
               setShowAspirants(false);
             }}
@@ -247,6 +269,8 @@ export function App(): React.JSX.Element {
             onStats={(m) => setStats({ name: m.name, level: m.level, weapon: m.weapon, ...(m.look !== undefined ? { look: m.look } : {}), make: m.make, six: m.six, sub: m.unique ? 'único' : '' })}
           />
         )}
+        {!compact && stats === null && showJobs && game.decision === null && game.message === null && <QuestsPanel game={game} onClose={() => setShowJobs(false)} />}
+        {!compact && stats === null && showForge && game.decision === null && game.message === null && <ForgePanel game={game} onClose={() => setShowForge(false)} />}
         {!compact && stats !== null && game.message === null && <StatsPanel who={stats} game={game} onClose={() => setStats(null)} />}
         {!compact && game.notice !== null && game.message === null && <div style={noticeBox}>{game.notice}</div>}
         {compact && (
