@@ -8,7 +8,9 @@ import { isFantasy, makeName, makeOf, type Make } from '@/data/materials';
 import { SCENE_NAME, type Scene } from '@/data/biomes';
 import { choose, setMode, wait } from '@/sim/decisions';
 import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
-import { makeAdventurer, startingParty, veteranParty } from '@/sim/party';
+import { DEFAULT_HERO, makeAdventurer, NAME_MAX, startingParty, veteranParty, type HeroChoice } from '@/sim/party';
+import { LOOKS } from '@/data/heroes';
+import type { WeaponKind } from '@/data/weapons';
 import { assessRisk, type RiskLabel } from '@/sim/risk';
 import { statsOf } from '@/sim/stats';
 import { sellPrice, wornItems } from '@/sim/gear';
@@ -177,7 +179,17 @@ export interface ForgeLine {
   who: { id: string; name: string; weapon: string; canArm: boolean }[];
 }
 
+/** The character maker: what each weapon can look like, and what was chosen last time. */
+export interface MakerLine {
+  weapons: { kind: WeaponKind; name: string; looks: { look: string; name: string }[] }[];
+  last: HeroChoice;
+  nameMax: number;
+}
+
 export interface Snapshot {
+  /** A new run waits for the player to make their character (the run doesn't move until then). */
+  creating: boolean;
+  maker: MakerLine;
   floor: number;
   /** Where the party is (town: safe, no waves), and in town the seconds left before setting out. */
   setting: Setting;
@@ -218,6 +230,8 @@ export interface Snapshot {
 }
 
 export const useGame = create<Snapshot>(() => ({
+  creating: false,
+  maker: makerLine(),
   floor: START_FLOOR,
   setting: 'ciudad',
   townLeft: 0,
@@ -316,6 +330,40 @@ function scrapText(it: Item): string {
   return (Object.entries(scrapOf(it)) as [MatKey, number][]).map(([k, n]) => `${n} ${MATS[k].name}`).join(', ');
 }
 
+/** The player made their character: the run starts with them. */
+export function createHero(choice: HeroChoice): void {
+  current()?.createHero(choice);
+}
+
+const HERO_KEY = 'stb.hero';
+
+/** The character made last time (to start the maker from), or the default. */
+function lastHero(): HeroChoice {
+  try {
+    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(HERO_KEY);
+    const h = raw === null ? null : (JSON.parse(raw) as Partial<HeroChoice>);
+    if (h !== null && typeof h.name === 'string' && (h.sex === 'hombre' || h.sex === 'mujer') && typeof h.weapon === 'string' && h.weapon in WEAPONS) {
+      const weapon = h.weapon as WeaponKind;
+      return { name: h.name, sex: h.sex, weapon, ...(typeof h.look === 'string' && LOOKS[weapon].includes(h.look) ? { look: h.look } : {}) };
+    }
+  } catch {
+    /* none kept */
+  }
+  return DEFAULT_HERO;
+}
+
+function makerLine(): MakerLine {
+  return {
+    weapons: (Object.keys(LOOKS) as WeaponKind[]).map((kind) => ({
+      kind,
+      name: WEAPONS[kind].name,
+      looks: LOOKS[kind].map((look, i) => ({ look, name: i === 0 ? 'original' : lookName(look) || `aspecto ${i + 1}` })),
+    })),
+    last: lastHero(),
+    nameMax: NAME_MAX,
+  };
+}
+
 /** Switch between farm and active mode. */
 export function switchMode(mode: Mode): void {
   current()?.switchMode(mode);
@@ -325,6 +373,10 @@ export class Session {
   battle: Battle;
   private acc = 0;
   private pause = 0;
+  /** A new run waiting for its character (see createHero); the battle doesn't move meanwhile. */
+  private creating = false;
+  /** A new battle began outside update (the character made): the renderer must start over. */
+  private freshPending = false;
   private seed: number;
   private publishAcc = 0;
   private noticeLeft = 0;
@@ -365,12 +417,13 @@ export class Session {
       this.battle = createBattle({
         seed: this.seed,
         floor: START_FLOOR,
-        party: startingParty(),
+        party: startingParty(lastHero()),
         mode: useGame.getState().mode,
         potions: START_POTIONS,
         gold: 0,
         setting: 'ciudad',
       });
+      this.creating = true;
     }
     live.push(this);
     if (typeof window !== 'undefined') saveOnClose();
@@ -379,6 +432,7 @@ export class Session {
 
   /** Write the run down. A run whose player has fallen is over: there is nothing to come back to. */
   save(): void {
+    if (this.creating) return; // nothing to keep until there is a character
     const b = this.battle;
     const player = b.party.find((a) => a.isPlayer);
     if (b.outcome === 'gameOver' || player === undefined || !player.alive) {
@@ -403,6 +457,22 @@ export class Session {
       mats: b.mats,
       quests: b.quests,
     });
+  }
+
+  /** The player made their character: a new run, in town, with them alone. */
+  createHero(choice: HeroChoice): void {
+    if (!this.creating) return;
+    try {
+      localStorage.setItem(HERO_KEY, JSON.stringify(choice));
+    } catch {
+      /* not kept: next time starts from the default */
+    }
+    this.creating = false;
+    this.battle = createBattle({ seed: this.seed, floor: START_FLOOR, party: startingParty(choice), mode: useGame.getState().mode, potions: START_POTIONS, gold: 0, setting: 'ciudad', clock: this.battle.clock });
+    this.freshPending = true;
+    useGame.setState({ maker: makerLine() });
+    this.publish(null);
+    this.save();
   }
 
   answer(key: string): void {
@@ -500,6 +570,11 @@ export class Session {
       this.noticeLeft -= dtMs;
       if (this.noticeLeft <= 0) useGame.setState({ notice: null });
     }
+    if (this.freshPending) {
+      this.freshPending = false;
+      fresh = true;
+    }
+    if (this.creating) return { events, fresh };
     if (this.pause > 0) {
       this.pause -= dtMs;
       if (this.pause <= 0) {
@@ -558,8 +633,10 @@ export class Session {
     // monument remembers. Otherwise the survivors come back as they are, with what they carry: in town they choose
     // the inn (gold) or sleeping out (data 'lodging'), and the smith and the shops take their gold.
     this.battle = over
-      ? createBattle({ seed: this.seed, floor: START_FLOOR, party: startingParty(), mode: useGame.getState().mode, potions: START_POTIONS, gold: 0, setting: 'ciudad', rested: false, clock: b.clock })
+      ? createBattle({ seed: this.seed, floor: START_FLOOR, party: startingParty(lastHero()), mode: useGame.getState().mode, potions: START_POTIONS, gold: 0, setting: 'ciudad', rested: false, clock: b.clock })
       : createBattle({ seed: this.seed, floor: b.floor, party: b.party.filter((a) => a.alive), mode: useGame.getState().mode, potions: b.potions, gold: b.gold, places: b.places, setting: 'ciudad', rested: false, clock: b.clock, aspirants: b.aspirants, gone: b.gone, food: b.food, morale: b.morale, bag: b.bag, market: b.market, mats: b.mats, quests: b.quests });
+    // a game over is a new character: the player makes them before the run goes on
+    if (over) this.creating = true;
     this.publish(null);
     this.save();
   }
@@ -567,6 +644,7 @@ export class Session {
   private publish(message: string | null): void {
     const b = this.battle;
     useGame.setState({
+      creating: this.creating,
       floor: b.floor,
       setting: b.setting,
       townLeft: Math.ceil(b.townLeft / 1000),

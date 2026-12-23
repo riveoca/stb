@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import figsJson from '@/assets/figs/figs.json';
 import { spriteOf } from '@/game/Strip';
 import { lookUrl } from '@/game/looks';
-import { breakDown, decideOnAspirant, dropJob, forgeArm, forgeArmor, takeJob, type AspirantLine, type ItemLine, type KitLine, type MatLine, type Snapshot, type StatSix } from '@/game/session';
+import { breakDown, createHero, decideOnAspirant, dropJob, forgeArm, forgeArmor, takeJob, type AspirantLine, type ItemLine, type KitLine, type MatLine, type Snapshot, type StatSix } from '@/game/session';
 import type { BladeKey, HiltKey } from '@/data/materials';
+import type { Sex } from '@/sim/types';
 import type { Make } from '@/data/materials';
 import type { WeaponKind } from '@/data/weapons';
 import iFood from '@/assets/ui/i_food.png';
@@ -654,5 +655,79 @@ export function ForgePanel({ game, onClose }: { game: Snapshot; onClose: () => v
         </div>
       </div>
     </Frame>
+  );
+}
+
+// ── Making your character ──────────────────────────────────────────────────────────────────────────────────────────
+
+export function HeroMaker({ game }: { game: Snapshot }): React.JSX.Element {
+  const m = game.maker;
+  const [name, setName] = useState(m.last.name);
+  const [sex, setSex] = useState<Sex>(m.last.sex);
+  const [weapon, setWeapon] = useState<WeaponKind>(m.last.weapon);
+  const [look, setLook] = useState<string | undefined>(m.last.look);
+  const looks = m.weapons.find((w) => w.kind === weapon)?.looks ?? [];
+  const chosen = look !== undefined && looks.some((l) => l.look === look) ? look : looks[0]?.look;
+  const plain = { blade: 'acero', hilt: 'cuero' } as Make;
+  const row: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' };
+  const label: React.CSSProperties = { color: INK.goldHi, width: 56, flex: 'none' };
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 4, display: 'flex', justifyContent: 'center' }}>
+      <div className="stb-hud" style={{ ...panel, width: 'min(760px, 100%)', maxHeight: 156, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <span style={{ font: "24px/20px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}` }}>Crea tu personaje</span>
+        <div style={row}>
+          <span style={label}>Nombre</span>
+          <input
+            value={name}
+            maxLength={m.nameMax}
+            onChange={(e) => setName(e.target.value)}
+            style={{ font: "20px/16px 'Jersey 10', monospace", color: INK.k9, background: '#151a2b', border: 0, boxShadow: `inset 0 0 0 1px ${INK.k5}`, padding: '1px 4px', width: 140 }}
+          />
+          {(['hombre', 'mujer'] as const).map((s) => (
+            <button key={s} type="button" className={`stb-key small${sex === s ? ' gold' : ''}`} style={{ width: 'auto', padding: '0 4px' }} onClick={() => setSex(s)}>
+              {s === 'hombre' ? 'Hombre' : 'Mujer'}
+            </button>
+          ))}
+        </div>
+        <div style={row}>
+          <span style={label}>Arma</span>
+          {m.weapons.map((w) => (
+            <button
+              key={w.kind}
+              type="button"
+              title={w.name}
+              onClick={() => {
+                setWeapon(w.kind);
+                setLook(undefined);
+              }}
+              style={{ all: 'unset', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3, padding: '0 3px 0 0', boxShadow: `inset 0 0 0 1px ${weapon === w.kind ? INK.goldHi : '#303c55'}`, background: weapon === w.kind ? '#3a2a40' : '#151a2b' }}
+            >
+              <Portrait weapon={w.kind} make={plain} size={20} />
+              {w.name}
+            </button>
+          ))}
+        </div>
+        <div style={row}>
+          <span style={label}>Aspecto</span>
+          {looks.map((l) => (
+            <button key={l.look} type="button" title={l.name} onClick={() => setLook(l.look)} style={{ all: 'unset', cursor: 'pointer', boxShadow: chosen === l.look ? `0 0 0 1px ${INK.goldHi}` : undefined }}>
+              <Portrait weapon={weapon} look={l.look} make={plain} size={22} />
+            </button>
+          ))}
+          <span style={{ color: INK.k6 }}>{looks.find((l) => l.look === chosen)?.name ?? ''}</span>
+        </div>
+        <div style={row}>
+          <button
+            type="button"
+            className="stb-key small gold"
+            style={{ width: 'auto', padding: '0 8px' }}
+            onClick={() => createHero({ name: name.trim() || 'Tú', sex, weapon, ...(chosen !== undefined && chosen !== looks[0]?.look ? { look: chosen } : {}) })}
+          >
+            Empezar
+          </button>
+          <span style={{ color: INK.k6 }}>Pelo, ropa y cuerpo por sexo llegarán poco a poco.</span>
+        </div>
+      </div>
+    </div>
   );
 }

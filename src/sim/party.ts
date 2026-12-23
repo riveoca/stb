@@ -2,7 +2,7 @@ import { durabilityOf, makeOf, type Make } from '@/data/materials';
 import type { UniqueKey } from '@/data/heroes';
 import { WEAPONS, type WeaponKind } from '@/data/weapons';
 import { statsOf } from './stats';
-import type { Adventurer, Gear, TraitKey } from './types';
+import type { Adventurer, Gear, Sex, TraitKey } from './types';
 
 // Making adventurers. A run starts alone: the player's own character. Companions join from the rest spot
 // (sim/aspirants). `veteranParty` is the old fixed party of five, for tests and the dev cheat.
@@ -20,7 +20,20 @@ export interface NewAdventurer {
   unique?: UniqueKey;
   /** The weapon's make (data/materials); missing = as drawn. */
   make?: Make;
+  sex?: Sex;
 }
+
+/** What the player chooses when making their character (game/session createHero). */
+export interface HeroChoice {
+  name: string;
+  sex: Sex;
+  weapon: WeaponKind;
+  /** One of the weapon's looks (data/heroes LOOKS); missing = its base drawing. */
+  look?: string;
+}
+
+export const DEFAULT_HERO: HeroChoice = { name: 'Tú', sex: 'hombre', weapon: 'sword' };
+export const NAME_MAX = 14;
 
 export const NEW_GEAR_DURABILITY = 100;
 
@@ -47,6 +60,7 @@ export function makeAdventurer(n: NewAdventurer): Adventurer {
     ...(n.look !== undefined ? { look: n.look } : {}),
     ...(n.skill !== undefined ? { skill: n.skill } : {}),
     ...(n.unique !== undefined ? { unique: n.unique } : {}),
+    ...(n.sex !== undefined ? { sex: n.sex } : {}),
     swing: 0,
     charge: 0,
     guardMs: 0,
@@ -55,9 +69,10 @@ export function makeAdventurer(n: NewAdventurer): Adventurer {
   return a;
 }
 
-/** How a run starts: alone. */
-export function startingParty(): Adventurer[] {
-  return [makeAdventurer({ id: 'you', name: 'Tú', weapon: 'sword', isPlayer: true })];
+/** How a run starts: alone, as the player made their character. */
+export function startingParty(hero: HeroChoice = DEFAULT_HERO): Adventurer[] {
+  const name = hero.name.trim().slice(0, NAME_MAX) || DEFAULT_HERO.name;
+  return [makeAdventurer({ id: 'you', name, weapon: hero.weapon, isPlayer: true, sex: hero.sex, ...(hero.look !== undefined ? { look: hero.look } : {}) })];
 }
 
 /** The player and four companions, one per weapon family (tests; the dev cheat that brings them back). */

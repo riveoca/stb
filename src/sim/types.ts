@@ -15,6 +15,8 @@ import type { MatKey } from '@/data/crafting';
 export type RetreatPolicy = 'prudent' | 'normal' | 'reckless';
 /** farm: the party plays on its own (choices are made for it); active: the player decides (docs/DISENO.md §2). */
 export type Mode = 'farm' | 'active';
+/** How the player's character is: for how they are spoken of, and (later) which drawn body they get. */
+export type Sex = 'hombre' | 'mujer';
 export type TraitKey = 'coward' | 'reckless' | 'sturdy' | 'quick';
 
 export interface Gear {
@@ -41,6 +43,8 @@ export interface Adventurer {
   name: string;
   /** The player's own character: if they die, the run is over. */
   isPlayer: boolean;
+  /** Chosen when the player makes their character (game/session createHero); companions say nothing yet. */
+  sex?: Sex;
   weapon: WeaponKind;
   row: Row;
   level: number;

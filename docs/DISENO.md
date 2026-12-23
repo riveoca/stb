@@ -498,7 +498,11 @@ Textos en **español** (inglés opcional más adelante).
 1. ~~¿El modo farmeo es seguro?~~ **Decidido:** se puede morir; depende del riesgo (§4d).
 2. ~~¿Qué se conserva al morir tu personaje?~~ **Decidido:** nada salvo el Monumento.
 3. **¿El combate se pausa mientras espera una decisión?** Propuesta: sí, salvo decisiones con reloj.
-4. **¿Cómo se crea tu personaje?** Propuesta: nombre + arma inicial + aspecto sencillo (paleta).
+4. ~~¿Cómo se crea tu personaje?~~ **Decidido, por fases.** Fase 1 (hecha): al empezar partida (y tras cada
+   muerte) una pantalla pide **nombre**, **sexo**, **arma inicial** y **aspecto** (las variantes de color del dibujo
+   de esa arma); se recuerda para la siguiente vez. Fase 2: **muñeco por capas** hecho con el equipo de PixelLab
+   (`character_equipment`): un cuerpo base por sexo y capas aparte de pelo, ropa, calzado y arma, cada una animada,
+   que el juego apila; se irán sumando opciones según las generaciones de cada día.
 5. **Ritmo de los encuentros.** Ahora salen a menudo (≈ 15 % por oleada, mínimo 4 oleadas entre uno y otro: uno
    cada ~30 s) **solo para las pruebas**. Para la versión final, bajarlo (propuesta: ≈ 6 % y 8 oleadas: uno cada
    par de minutos) o hacerlo ajustable en Ajustes. Constantes: `ENCOUNTER_CHANCE` y `MIN_GAP` en

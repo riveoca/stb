@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Crea tu personaje** al empezar partida y tras cada muerte: nombre, sexo, arma inicial y aspecto (los colores de
+  ese personaje). Se recuerda para la próxima vez. La partida no avanza hasta que pulsas «Empezar». Pelo, ropa y
+  cuerpo según el sexo llegarán con los dibujos por capas.
+
 ## [1.21.0] - 2026-12-23
 
 ### Añadido

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStrip } from '@/game/Strip';
 import { answer, goBack, useGame, type Snapshot } from '@/game/session';
-import { AspirantsPanel, ForgePanel, InventoryPanel, QuestsPanel, StatsPanel, type StatsSubject } from '@/ui/Panels';
+import { AspirantsPanel, ForgePanel, HeroMaker, InventoryPanel, QuestsPanel, StatsPanel, type StatsSubject } from '@/ui/Panels';
 import { Actions, Details, EXPAND_ICON, HUD_CSS, INK, PLATE, Readings, RISK_TONE, SHRINK_ICON } from '@/ui/hud';
 import type { Decision } from '@/sim/types';
 import { ART_H, ART_W, COMPACT, FULL } from '@/game/layout';
@@ -71,6 +71,10 @@ const KEYFRAMES = `
 export function App(): React.JSX.Element {
   const compact = useCompactView();
   const game = useGame();
+  // a new run waits for the character to be made: that needs the full view
+  useEffect(() => {
+    if (game.creating && compact) setCompactView(false);
+  }, [game.creating, compact]);
   const host = useRef<HTMLDivElement>(null);
   const [showMap, setShowMap] = useState(false);
   /** How wide the compact readings are: the rest spot starts just past them. */
@@ -251,7 +255,8 @@ export function App(): React.JSX.Element {
             />
           )}
         </div>
-        {!compact && game.message !== null && <div style={messageBox}>{game.message}</div>}
+        {!compact && game.creating && <HeroMaker game={game} />}
+        {!compact && !game.creating && game.message !== null && <div style={messageBox}>{game.message}</div>}
         {!compact && asking && game.decision !== null && <DecisionPanel decision={game.decision} />}
         {!compact && showMap && game.decision === null && game.message === null && <MapPanel game={game} onClose={() => setShowMap(false)} />}
         {!compact && stats === null && showAspirants && game.decision === null && game.message === null && (

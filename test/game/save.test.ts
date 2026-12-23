@@ -49,6 +49,7 @@ describe('session and save', () => {
   it('a new session picks the run up where the last one saved it, in town', async () => {
     const { Session } = await import('@/game/session');
     const a = new Session(1);
+    a.createHero({ name: 'Iris', sex: 'mujer', weapon: 'mace' });
     a.battle.gold = 321;
     a.battle.party[0]!.level = 6;
     a.save();
@@ -57,12 +58,32 @@ describe('session and save', () => {
     expect(b.battle.gold).toBe(321);
     expect(b.battle.party[0]?.level).toBe(6);
     expect(b.battle.setting).toBe('ciudad');
+    expect(b.battle.party[0]?.name).toBe('Iris');
     b.dispose();
+  });
+
+  it('a new run waits, unsaved, until the player makes their character', async () => {
+    const { Session, useGame } = await import('@/game/session');
+    const a = new Session(4);
+    expect(useGame.getState().creating).toBe(true);
+    a.save();
+    expect(readSave()).toBeNull();
+    const t = a.battle.t;
+    a.update(5000);
+    expect(a.battle.t).toBe(t); // nothing moves meanwhile
+    a.createHero({ name: '  Rhea  ', sex: 'mujer', weapon: 'rapier', look: 'hero_rapier_azul' });
+    const p = a.battle.party[0]!;
+    expect([p.name, p.sex, p.weapon, p.look, p.isPlayer]).toEqual(['Rhea', 'mujer', 'rapier', 'hero_rapier_azul', true]);
+    expect(useGame.getState().creating).toBe(false);
+    expect(readSave()).not.toBeNull();
+    expect(useGame.getState().maker.last.name).toBe('  Rhea  ');
+    a.dispose();
   });
 
   it('a run lost to the player’s death leaves no save behind', async () => {
     const { Session } = await import('@/game/session');
     const a = new Session(3);
+    a.createHero({ name: 'Tú', sex: 'hombre', weapon: 'sword' });
     a.save();
     expect(readSave()).not.toBeNull();
     a.battle.party.find((p) => p.isPlayer)!.alive = false;
