@@ -7,6 +7,8 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.20.5] - 2026-12-23
+
 ### Añadido
 
 - **Colores para todos los personajes básicos**, no solo el paladín: la sacerdotisa con el pelo castaño, negro,
@@ -309,10 +311,11 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 [1.17.0]: https://github.com/riveoca/stb/compare/v1.16.0...v1.17.0
 [1.18.0]: https://github.com/riveoca/stb/compare/v1.17.0...v1.18.0
 [1.18.1]: https://github.com/riveoca/stb/compare/v1.18.0...v1.18.1
-[Sin publicar]: https://github.com/riveoca/stb/compare/v1.20.4...HEAD
+[Sin publicar]: https://github.com/riveoca/stb/compare/v1.20.5...HEAD
 [1.19.0]: https://github.com/riveoca/stb/compare/v1.18.1...v1.19.0
 [1.20.0]: https://github.com/riveoca/stb/compare/v1.19.0...v1.20.0
 [1.20.1]: https://github.com/riveoca/stb/compare/v1.20.0...v1.20.1
 [1.20.2]: https://github.com/riveoca/stb/compare/v1.20.1...v1.20.2
 [1.20.3]: https://github.com/riveoca/stb/compare/v1.20.2...v1.20.3
 [1.20.4]: https://github.com/riveoca/stb/compare/v1.20.3...v1.20.4
+[1.20.5]: https://github.com/riveoca/stb/compare/v1.20.4...v1.20.5
