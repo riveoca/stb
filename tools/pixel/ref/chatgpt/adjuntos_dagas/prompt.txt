@@ -1,0 +1,13 @@
+Dibuja UNA sola figura en pixel art: el asesino encapuchado de la primera imagen, para un juego 2D de plataformas.
+
+Diseño (de la primera imagen): capucha oscura azul pizarra que le deja la cara en sombra, una máscara de cuero marrón que le tapa la boca y la nariz, ojos claros que brillan un poco bajo la capucha, capa corta hecha jirones, armadura ligera de cuero oscuro con correas y detalles rojo oscuro, pantalón y botas oscuras, y una daga corta de acero en cada mano (la de delante apuntando hacia delante, la de atrás hacia abajo).
+
+Estilo y vista (de la segunda y la tercera imagen, el mismo acabado que el cazador y el estoque):
+- DE PERFIL de verdad, mirando hacia la DERECHA: se le ve un solo ojo. Nada de frente ni de tres cuartos.
+- Chibi como ellos: cabeza grande, algo más de un tercio de la altura total (unas 2,7 cabezas de alto), cuerpo corto.
+- Pose de reposo agachado y sigiloso: rodillas flexionadas, el cuerpo un poco inclinado hacia delante, las dagas cerca del cuerpo. Que se vean las dos piernas.
+- Figura COMPACTA: las dagas y la capa no deben sobresalir mucho del cuerpo; la figura entera debe caber en un cuadrado.
+- Píxeles GRANDES y gruesos, como un sprite de unos 64 píxeles de alto ampliado, del mismo tamaño de píxel que el cazador y el estoque. Poco detalle fino: formas claras y pocos colores.
+- Sombreado oscuro y marcado como el del cazador, luz desde arriba a la izquierda, 3-4 tonos por material, contorno oscuro de 1 píxel casi negro azulado alrededor de todo. Un color principal (azul pizarra oscuro) más el acero y un acento rojo oscuro.
+
+Fondo magenta liso (#FF00FF), sin degradado. Sin sombra en el suelo, sin brillos, sin halos, sin partículas, sin texto. Una sola figura, entera, sin salirse de la imagen.
