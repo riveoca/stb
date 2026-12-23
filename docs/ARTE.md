@@ -3,10 +3,83 @@
 Todo lo del arte del juego en un sitio: las reglas que sigue cada dibujo, los scripts que lo producen y cómo pedir
 personajes nuevos a ChatGPT y PixelLab para que encajen con el grupo.
 
+0. [La línea gráfica](#0-la-línea-gráfica)
 1. [Las reglas](#1-las-reglas)
 2. [Los scripts](#2-los-scripts)
 3. [Las referencias](#3-las-referencias)
 4. [Personajes nuevos](#4-personajes-nuevos)
+
+## 0. La línea gráfica
+
+La norma de todo el arte del juego: personajes, monstruos, escenarios, objetos, interfaz y efectos. Sale de los dos
+personajes que mejor quedaron, **el cazador** (Sung Jin-Woo, `hero_cazador`) y **la santa** (la sacerdotisa,
+`hero_mace`). La hoja `tools/pixel/ref/estilo/linea_grafica.png` los muestra: a la izquierda los dibujos de
+referencia, a la derecha cómo quedan en el juego. Esa hoja se adjunta en cada encargo.
+
+![Línea gráfica](../tools/pixel/ref/estilo/linea_grafica.png)
+
+### El concepto
+
+**Fantasía oscura con alma de anime.** Héroes chibi de silueta clara y mirada decidida, en un mundo de noche azul
+donde lo que importa brilla: el oro sagrado, el filo del acero, la sangre, la magia. Cada figura es **oscura de
+base** y lleva **un acento que se ve desde lejos**: los ojos azules y la hoja roja del cazador, el pelo y el báculo
+de oro de la santa. Seria sin ser gris; épica sin ser recargada.
+
+### Medidas que se cumplen siempre (sacadas de los dos)
+
+| Qué | Norma |
+|---|---|
+| Vista | perfil de verdad mirando a la derecha: un solo ojo, la nariz de lado |
+| Proporción | chibi: cabeza de algo más de un tercio de la altura (unas 2,7 cabezas), cuerpo corto |
+| Tamaño | figura de ~60 px en un lienzo de 64 al pedirla; en el juego, ~45 px en celdas de 96×70 |
+| Píxel | grueso y nítido, sin difuminar ni suavizar; poco detalle fino, formas claras |
+| Contorno | 1 px **`#1c1830`** en todo el borde exterior; líneas interiores en `#0b0d17` |
+| Sombras | azul-violeta muy oscuras (`#0b0d17`, `#151a2b`, `#212a40`, `#2a1f3d`): nunca negro puro ni gris neutro |
+| Luz | desde arriba a la izquierda; 3-4 tonos por material por bloques; brillos sueltos casi blancos (`#e6e6e8`) |
+| Color | uno dominante + el metal + un acento; saturado pero no fluorescente. Paleta del juego: `tools/pixel/palette.json` |
+| Materiales | acero gris azulado con brillo blanco; oro cálido (`#7d4526` → `#fff4c6`); cuero marrón; tela con pliegues grandes |
+| Piel y cara | piel clara y cálida (`#f2c7a2`); ojos grandes de anime con brillo; pelo en mechones grandes y en punta |
+| Pose | cada personaje la suya, según cómo es (la inclinada del cazador es suya, no una regla) |
+| Prohibido | efectos pegados al dibujo (estelas, auras, chispas), sombra en el suelo, fondo, texto |
+
+### Más allá de los personajes
+
+- **Monstruos:** la misma técnica (contorno, sombras azul-violeta, luz arriba a la izquierda, píxel grueso). Silueta
+  que se lee al instante y amenaza; un acento brillante (ojos, núcleo, veneno). El tamaño cuenta su peligro: los
+  pequeños más pequeños que un héroe, los jefes el doble o más.
+- **Escenarios:** la misma paleta, pero que **no compitan con las figuras**: el fondo más frío, más apagado y con
+  menos contraste; el primer plano más oscuro. Contorno solo en lo cercano. Luz arriba a la izquierda; la noche,
+  todo hacia el azul. Que cada bioma tenga su color dominante y un detalle que brille (ventanas, cristales, lava).
+- **Objetos e iconos:** 16×16, contorno de 1 px `#0b0d17`, 2-3 tonos y un brillo, con las mismas rampas de material
+  (`src/data/materials.ts`) para que un arma de plata se vea de plata en el icono y en la mano.
+- **Interfaz:** placas azul noche (`#151a2b`, `#1c1830`) con borde y títulos en oro (`#ebb94f`, `#f8dc84`); texto
+  claro (`#e6e6e8`); letras de píxel (Jersey 10 para el texto, Jacquard 12 gótica para los títulos). Sin
+  degradados suaves ni sombras borrosas.
+- **Efectos:** pocos fotogramas y píxel duro, en los colores de acento: oro sagrado, azul-violeta de sombra, rojo
+  sangre, verde veneno. Nada de desenfoques ni brillos difusos; van aparte del dibujo, nunca pegados.
+
+### El prompt de la línea gráfica
+
+Para pegar en cualquier encargo (ChatGPT o PixelLab), adjuntando `linea_grafica.png` y, si es un personaje,
+cambiando lo de la primera línea:
+
+```
+[QUÉ ES: un personaje / un monstruo / un escenario / un objeto / un icono…, y cómo es]
+
+Línea gráfica de STB (la de la imagen adjunta: el cazador de negro y la santa de oro): fantasía oscura con alma de
+anime, pixel art de píxel grueso y nítido, sin difuminar. Base oscura con un acento que se vea desde lejos.
+- Personajes y monstruos: de perfil de verdad mirando a la derecha (un solo ojo), proporciones chibi con cabeza de
+  algo más de un tercio de la altura (unas 2,7 cabezas), del tamaño de un sprite de unos 64 px ampliado, con una pose
+  propia según su carácter.
+- Contorno oscuro de 1 píxel azul noche (#1c1830) alrededor de todo; sombras azul-violeta muy oscuras, nunca negro
+  puro ni gris; luz desde arriba a la izquierda; 3-4 tonos por material por bloques y brillos sueltos casi blancos.
+- Un color dominante, el metal y un acento; saturado pero no fluorescente. Acero gris azulado con brillo blanco, oro
+  cálido, piel clara y cálida, ojos grandes de anime, pelo en mechones grandes.
+- Escenarios: misma paleta pero más fríos y apagados que las figuras, primer plano más oscuro, luz arriba a la
+  izquierda.
+Fondo magenta liso (#FF00FF) sin degradado (salvo si es un escenario). Sin sombra en el suelo, sin brillos ni halos,
+sin partículas, sin efectos, sin texto. Una sola figura, entera, sin salirse de la imagen.
+```
 
 ## 1. Las reglas
 
@@ -228,8 +301,9 @@ tamaño [pequeño / como una persona / grande]. Proporciones simpáticas pero am
 
 ### Coherencia del grupo (para todos los personajes)
 
-Para que ninguno salga más cabezón, más grande o con colores de otro juego, todos se hacen contra **una misma
-referencia**: el paladín v3, guardado como `tools/pixel/ref/estilo/ancla_estilo.png`. Sus medidas son la norma:
+Para que ninguno salga más cabezón, más grande o con colores de otro juego, todos se hacen contra **la línea
+gráfica** (§0, `tools/pixel/ref/estilo/linea_grafica.png`: el cazador y la santa), que manda sobre todo lo de esta
+sección. Las medidas de tamaño siguen las del paladín v3 (`tools/pixel/ref/estilo/ancla_estilo.png`):
 
 | Medida | Valor del ancla |
 |---|---|

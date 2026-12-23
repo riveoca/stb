@@ -7,6 +7,12 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Documentación
+
+- **Línea gráfica** del juego (`docs/ARTE.md` §0): el concepto y las medidas sacados del cazador y la santa, para
+  personajes, monstruos, escenarios, objetos, interfaz y efectos, con el prompt para cualquier encargo y su hoja de
+  referencia `tools/pixel/ref/estilo/linea_grafica.png`.
+
 ## [1.22.0] - 2026-12-23
 
 ### Añadido
