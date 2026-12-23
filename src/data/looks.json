@@ -1,0 +1,68 @@
+{
+  "looks": {
+    "shield": [
+      "hero_shield",
+      "hero_shield_castano_roja",
+      "hero_shield_negro_negra",
+      "hero_shield_plateado_blanca",
+      "hero_shield_pelirrojo_verde",
+      "hero_shield_rosa_morada",
+      "hero_shield_negro_azul"
+    ],
+    "mace": [
+      "hero_mace",
+      "hero_mace_castano_roja",
+      "hero_mace_negro_morada",
+      "hero_mace_plateado_verde",
+      "hero_mace_pelirrojo_blanca",
+      "hero_mace_rosa_azul"
+    ],
+    "rapier": [
+      "hero_rapier",
+      "hero_rapier_azul",
+      "hero_rapier_verde",
+      "hero_rapier_morada",
+      "hero_rapier_dorada",
+      "hero_rapier_blanca"
+    ],
+    "daggers": [
+      "hero_daggers",
+      "hero_daggers_verde_roja",
+      "hero_daggers_parda_dorada",
+      "hero_daggers_gris_azul",
+      "hero_daggers_azul_blanca",
+      "hero_daggers_granate_dorada"
+    ],
+    "sword": [
+      "hero_sword"
+    ]
+  },
+  "said": {
+    "hero_shield": "armadura azul",
+    "hero_shield_castano_roja": "armadura roja",
+    "hero_shield_negro_negra": "armadura negra",
+    "hero_shield_plateado_blanca": "armadura blanca",
+    "hero_shield_pelirrojo_verde": "armadura verde",
+    "hero_shield_rosa_morada": "armadura morada",
+    "hero_shield_negro_azul": "armadura azul",
+    "hero_mace": "pelo rubio",
+    "hero_mace_castano_roja": "pelo castaño",
+    "hero_mace_negro_morada": "pelo negro",
+    "hero_mace_plateado_verde": "pelo plateado",
+    "hero_mace_pelirrojo_blanca": "pelo pelirrojo",
+    "hero_mace_rosa_azul": "pelo rosa",
+    "hero_rapier": "bufanda roja",
+    "hero_rapier_azul": "bufanda azul",
+    "hero_rapier_verde": "bufanda verde",
+    "hero_rapier_morada": "bufanda morada",
+    "hero_rapier_dorada": "bufanda dorada",
+    "hero_rapier_blanca": "bufanda blanca",
+    "hero_daggers": "capucha morada",
+    "hero_daggers_verde_roja": "capucha verde",
+    "hero_daggers_parda_dorada": "capucha parda",
+    "hero_daggers_gris_azul": "capucha gris",
+    "hero_daggers_azul_blanca": "capucha azul",
+    "hero_daggers_granate_dorada": "capucha granate",
+    "hero_sword": ""
+  }
+}

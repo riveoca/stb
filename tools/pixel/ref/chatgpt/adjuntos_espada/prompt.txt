@@ -5,7 +5,7 @@ Diseño (de la primera imagen): chico joven de pelo negro despeinado con flequil
 Estilo y vista (de la segunda y la tercera imagen, el mismo acabado que el cazador y el estoque):
 - DE PERFIL de verdad, mirando hacia la DERECHA: se le ve un solo ojo y la nariz de lado. Nada de frente ni de tres cuartos.
 - Chibi como ellos: cabeza grande, algo más de un tercio de la altura total (unas 2,7 cabezas de alto), cuerpo corto.
-- Pose de reposo en guardia: de pie, rodillas un poco flexionadas, la espada bajada en diagonal delante del cuerpo, la otra mano atrás. Que se vean las dos piernas.
+- Pose de reposo tranquila y erguida (no agachado ni inclinado): de pie, la espada bajada en diagonal delante del cuerpo, la otra mano relajada. Que se vean las dos piernas.
 - Figura COMPACTA: la espada no debe sobresalir mucho del cuerpo; la figura entera debe caber en un cuadrado.
 - Píxeles GRANDES y gruesos, como un sprite de unos 64 píxeles de alto ampliado, del mismo tamaño de píxel que el cazador y el estoque. Poco detalle fino: formas claras y pocos colores.
 - Sombreado oscuro y marcado como el del cazador, luz desde arriba a la izquierda, 3-4 tonos por material, contorno oscuro de 1 píxel casi negro azulado alrededor de todo. Un color principal (negro) más el acero claro de la espada.

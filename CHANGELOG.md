@@ -7,6 +7,14 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Colores para todos los personajes básicos**, no solo el paladín: la sacerdotisa con el pelo castaño, negro,
+  plateado, pelirrojo o rosa; el estoque con la bufanda azul, verde, morada, dorada o blanca; las dagas con la capucha
+  verde, parda, gris, azul o granate y los detalles a juego. Cada aspirante que llega trae uno al azar y se nombra por
+  él («bufanda azul»). La lista sale de `tools/pixel/variants.py` a `src/data/looks.json`. La espada tendrá los suyos
+  cuando tenga su dibujo nuevo.
+
 ## [1.20.4] - 2026-12-23
 
 ### Corregido

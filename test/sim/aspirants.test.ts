@@ -188,6 +188,11 @@ describe('generic and unique characters', () => {
       for (const look of looks.slice(1)) expect(lookName(look), look).not.toBe('');
     }
     expect(lookName('hero_shield_castano_roja')).toBe('armadura roja');
+    expect(lookName('hero_rapier_azul')).toBe('bufanda azul');
+    expect(lookName('hero_mace_negro_morada')).toBe('pelo negro');
+    expect(lookName('hero_daggers_verde_roja')).toBe('capucha verde');
+    // every basic hero but the swordsman (still the old pack drawing) comes in several colours
+    for (const w of ['shield', 'mace', 'rapier', 'daggers'] as const) expect(LOOKS[w].length, w).toBeGreaterThan(4);
     expect(figs).toHaveProperty(UNIQUES.cazador.sprite);
   });
 

@@ -2,6 +2,7 @@ import type { Make } from './materials';
 import type { WeaponKind, WeaponSkill } from './weapons';
 import type { Mood } from './moods';
 import type { TraitKey } from '@/sim/types';
+import looksData from './looks.json';
 
 // Who can join the party (docs/DISENO.md §4b-ter): two kinds of character.
 // - Generic: any adventurer of a weapon. Many of them, each different: a look among the weapon's variants (its
@@ -9,32 +10,25 @@ import type { TraitKey } from '@/sim/types';
 // - Unique: one particular person, built on a character we like. Only one exists: fixed look, character, skills
 //   and story; never a variant, never twice in a run (in the party, waiting, or fallen — the dead stay dead).
 
-/** The paladin's variants are his colours (tools/pixel/variants.py): the armour's is the one worth saying. */
-const ARMOUR_NAME: Record<string, string> = { roja: 'armadura roja', negra: 'armadura negra', blanca: 'armadura blanca', verde: 'armadura verde', morada: 'armadura morada', azul: 'armadura azul' };
+/** Each generic hero's looks and how each is said ("armadura roja", "bufanda azul"): made by tools/pixel/variants.py,
+ *  which recolours parts of each base drawing (the paladin's hair and armour, the priestess's hair, the rapier's
+ *  scarf, the daggers' hood). Unique heroes never get variants. */
+const LOOKS_DATA = looksData as { looks: Record<string, string[]>; said: Record<string, string> };
 
-/** How a look is said ("armadura roja"), or '' for a base drawing or a unique's. The others' weapons are told by
- *  what they are made of (data/materials makeName). */
+/** How a look is said ("armadura roja"), or '' for a sword's or a unique's. */
 export function lookName(look: string | undefined): string {
-  if (look === undefined || !look.startsWith('hero_shield_')) return '';
-  return ARMOUR_NAME[look.split('_').at(-1) ?? ''] ?? '';
+  if (look === undefined) return '';
+  return LOOKS_DATA.said[look] ?? '';
 }
 
-/** The sheets a generic adventurer of each weapon can look like (the first is the base drawing): the paladin's
- *  colours (tools/pixel/variants.py). The others vary by their weapon's materials (data/materials, game/looks). */
+/** The sheets a generic adventurer of each weapon can look like (the first is the base drawing). Weapons also vary by
+ *  their materials (data/materials, game/looks). */
 export const LOOKS: Record<WeaponKind, string[]> = {
-  shield: [
-    'hero_shield',
-    'hero_shield_castano_roja',
-    'hero_shield_negro_negra',
-    'hero_shield_plateado_blanca',
-    'hero_shield_pelirrojo_verde',
-    'hero_shield_rosa_morada',
-    'hero_shield_negro_azul',
-  ],
-  sword: ['hero_sword'],
-  rapier: ['hero_rapier'],
-  daggers: ['hero_daggers'],
-  mace: ['hero_mace'],
+  shield: LOOKS_DATA.looks['shield'] ?? ['hero_shield'],
+  sword: LOOKS_DATA.looks['sword'] ?? ['hero_sword'],
+  rapier: LOOKS_DATA.looks['rapier'] ?? ['hero_rapier'],
+  daggers: LOOKS_DATA.looks['daggers'] ?? ['hero_daggers'],
+  mace: LOOKS_DATA.looks['mace'] ?? ['hero_mace'],
 };
 
 /** Each weapon's second skill: a generic adventurer knows one of the two (src/data/weapons has the first). */
