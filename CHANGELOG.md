@@ -7,6 +7,13 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- El estoque nuevo vuelve a llevar el arma del material que le toca (hierro, oro, obsidiana…): al cambiar su dibujo
+  se había quedado sin la máscara que dice qué píxeles son la hoja y cuáles la empuñadura. Ahora se saca del propio
+  dibujo (`tools/pixel/masks.py`). Las dagas y la sacerdotisa llevan el arma como está dibujada: la del cuerpo tapa
+  las dagas y el báculo es del mismo oro que el pelo, y no se pueden separar bien.
+
 ## [1.20.3] - 2026-12-23
 
 ### Cambiado
