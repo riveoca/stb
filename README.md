@@ -44,7 +44,7 @@ Descarga el instalador de la última versión en [Releases](https://github.com/r
 **Linux (Ubuntu, Debian y derivadas):**
 
 ```bash
-sudo apt install ./STB_1.20.5_amd64.deb
+sudo apt install ./STB_1.21.0_amd64.deb
 ```
 
 Probado en Ubuntu 24.04 con GNOME. Por ahora solo hay versión para Linux.
