@@ -10,6 +10,8 @@ import { choose, setMode, wait } from '@/sim/decisions';
 import { placesHere, travellingTo, travelTo } from '@/sim/encounters';
 import { DEFAULT_HERO, makeAdventurer, NAME_MAX, startingParty, veteranParty, type HeroChoice } from '@/sim/party';
 import { LOOKS } from '@/data/heroes';
+import { cleanDoll } from '@/data/doll';
+import { dollLookOf, type DollLook } from './doll';
 import type { WeaponKind } from '@/data/weapons';
 import { assessRisk, type RiskLabel } from '@/sim/risk';
 import { statsOf } from '@/sim/stats';
@@ -96,6 +98,8 @@ export interface KitLine {
   /** Their sheet and weapon, for the portrait. */
   weapon: string;
   look?: string;
+  /** Drawn by layers (game/doll) instead of with a sheet. */
+  layered: DollLook | null;
   make: Make;
   items: ItemLine[];
 }
@@ -344,7 +348,8 @@ function lastHero(): HeroChoice {
     const h = raw === null ? null : (JSON.parse(raw) as Partial<HeroChoice>);
     if (h !== null && typeof h.name === 'string' && (h.sex === 'hombre' || h.sex === 'mujer') && typeof h.weapon === 'string' && h.weapon in WEAPONS) {
       const weapon = h.weapon as WeaponKind;
-      return { name: h.name, sex: h.sex, weapon, ...(typeof h.look === 'string' && LOOKS[weapon].includes(h.look) ? { look: h.look } : {}) };
+      const doll = cleanDoll(h.doll);
+      return { name: h.name, sex: h.sex, weapon, ...(typeof h.look === 'string' && LOOKS[weapon].includes(h.look) ? { look: h.look } : {}), ...(doll !== undefined ? { doll } : {}) };
     }
   } catch {
     /* none kept */
@@ -704,6 +709,7 @@ export class Session {
             six: sixOf(st),
             weapon: a.weapon,
             ...(a.look !== undefined ? { look: a.look } : {}),
+            layered: dollLookOf(a, makeOf(a.weapon, a.gear)),
             make: makeOf(a.weapon, a.gear),
             items: wornItems(a).map((it) => itemLine(b, it)),
           };

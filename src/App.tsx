@@ -271,7 +271,7 @@ export function App(): React.JSX.Element {
           <InventoryPanel
             game={game}
             onClose={() => setShowKit(false)}
-            onStats={(m) => setStats({ name: m.name, level: m.level, weapon: m.weapon, ...(m.look !== undefined ? { look: m.look } : {}), make: m.make, six: m.six, sub: m.unique ? 'único' : '' })}
+            onStats={(m) => setStats({ name: m.name, level: m.level, weapon: m.weapon, ...(m.look !== undefined ? { look: m.look } : {}), layered: m.layered, make: m.make, six: m.six, sub: m.unique ? 'único' : '' })}
           />
         )}
         {!compact && stats === null && showJobs && game.decision === null && game.message === null && <QuestsPanel game={game} onClose={() => setShowJobs(false)} />}

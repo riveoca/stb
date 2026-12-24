@@ -1,4 +1,5 @@
 import { durabilityOf, makeOf, type Make } from '@/data/materials';
+import type { Doll } from '@/data/doll';
 import type { UniqueKey } from '@/data/heroes';
 import { WEAPONS, type WeaponKind } from '@/data/weapons';
 import { statsOf } from './stats';
@@ -21,6 +22,7 @@ export interface NewAdventurer {
   /** The weapon's make (data/materials); missing = as drawn. */
   make?: Make;
   sex?: Sex;
+  doll?: Doll;
 }
 
 /** What the player chooses when making their character (game/session createHero). */
@@ -30,6 +32,8 @@ export interface HeroChoice {
   weapon: WeaponKind;
   /** One of the weapon's looks (data/heroes LOOKS); missing = its base drawing. */
   look?: string;
+  /** Drawn by layers with these pieces, instead of `look`. */
+  doll?: Doll;
 }
 
 export const DEFAULT_HERO: HeroChoice = { name: 'Tú', sex: 'hombre', weapon: 'sword' };
@@ -61,6 +65,7 @@ export function makeAdventurer(n: NewAdventurer): Adventurer {
     ...(n.skill !== undefined ? { skill: n.skill } : {}),
     ...(n.unique !== undefined ? { unique: n.unique } : {}),
     ...(n.sex !== undefined ? { sex: n.sex } : {}),
+    ...(n.doll !== undefined ? { doll: n.doll } : {}),
     swing: 0,
     charge: 0,
     guardMs: 0,
@@ -72,7 +77,7 @@ export function makeAdventurer(n: NewAdventurer): Adventurer {
 /** How a run starts: alone, as the player made their character. */
 export function startingParty(hero: HeroChoice = DEFAULT_HERO): Adventurer[] {
   const name = hero.name.trim().slice(0, NAME_MAX) || DEFAULT_HERO.name;
-  return [makeAdventurer({ id: 'you', name, weapon: hero.weapon, isPlayer: true, sex: hero.sex, ...(hero.look !== undefined ? { look: hero.look } : {}) })];
+  return [makeAdventurer({ id: 'you', name, weapon: hero.weapon, isPlayer: true, sex: hero.sex, ...(hero.look !== undefined ? { look: hero.look } : {}), ...(hero.doll !== undefined ? { doll: hero.doll } : {}) })];
 }
 
 /** The player and four companions, one per weapon family (tests; the dev cheat that brings them back). */

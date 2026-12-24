@@ -2,6 +2,7 @@ import type { ActiveKey, AffixStat, Item, PassiveKey, Rarity } from '@/data/item
 import type { Market } from './market';
 import type { BladeKey, CharmKey, HiltKey, Make } from '@/data/materials';
 import type { UniqueKey } from '@/data/heroes';
+import type { Doll } from '@/data/doll';
 import type { Biome } from '@/data/biomes';
 import type { RequestKind } from '@/data/aspirants';
 import type { Mood } from '@/data/moods';
@@ -45,6 +46,8 @@ export interface Adventurer {
   isPlayer: boolean;
   /** Chosen when the player makes their character (game/session createHero); companions say nothing yet. */
   sex?: Sex;
+  /** The layers they are drawn with (data/doll); missing = the whole drawing of `look`, as everyone before them. */
+  doll?: Doll;
   weapon: WeaponKind;
   row: Row;
   level: number;

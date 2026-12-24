@@ -116,6 +116,7 @@ para guardar una vista previa ampliada (`python3 tools/pixel/props.py vista.png`
 | `recolor.py` | Variantes de color de un héroe (pelo y armadura), sin gastar generaciones |
 | `variants.py` | Las variantes de los héroes genéricos para el juego: una hoja por variante, a partir de la hoja ya montada (`LOOKS` en `src/data/heroes.ts`) |
 | `npcs.py` | Los vecinos del pueblo, dibujados píxel a píxel con `grid.py` |
+| `layers.py` | Las capas provisionales del personaje por piezas, su guía para dibujar encima (`--guide`) y la comprobación de las definitivas (`--check`). Ver [SPRITES.md](SPRITES.md) |
 | `props.py` | Los objetos de los eventos (fogata, cartel, tienda, altar, puerta, portal…) con el kit |
 | `icons.py` | Los iconos de la interfaz (16 × 16) y la placa de la barra |
 | `../make_icon.py` | El icono de la aplicación |

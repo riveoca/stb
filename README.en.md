@@ -91,7 +91,7 @@ too («Mostrar / ocultar»). Linux does not let a window show up black in screen
 | `src/platform/` | The overlay window: placement, click region, compact or full view |
 | `src-tauri/` | The desktop app (Rust): dock, tray, window shape |
 | `tools/pixel/` | Art scripts: sprite import, palette, colour variants |
-| `docs/` | Game design ([DISENO.md](docs/DISENO.md)) and art guide ([ARTE.md](docs/ARTE.md)), in Spanish |
+| `docs/` | Game design ([DISENO.md](docs/DISENO.md)), art guide ([ARTE.md](docs/ARTE.md)) and layered character ([SPRITES.md](docs/SPRITES.md)), in Spanish |
 
 ## Art
 

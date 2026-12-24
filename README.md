@@ -92,7 +92,7 @@ Acepta otra combinación (`scripts/atajo-gnome.sh '<Super>o'`) y `--quitar` para
 | `src/platform/` | La ventana superpuesta: posición, zona de clics, vista mínima o completa |
 | `src-tauri/` | La aplicación de escritorio (Rust): dock, bandeja, forma de la ventana |
 | `tools/pixel/` | Los scripts de arte: importar sprites, paleta, variantes de color |
-| `docs/` | Diseño del juego ([DISENO.md](docs/DISENO.md)) y guía de arte ([ARTE.md](docs/ARTE.md)) |
+| `docs/` | Diseño del juego ([DISENO.md](docs/DISENO.md)), guía de arte ([ARTE.md](docs/ARTE.md)) y personaje por capas ([SPRITES.md](docs/SPRITES.md)) |
 
 ## Arte
 

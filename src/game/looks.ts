@@ -15,7 +15,7 @@ const masks = new Map<string, ImageData>();
 const made = new Map<string, HTMLCanvasElement | null>();
 const urls = new Map<string, string>();
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+export function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((ok, fail) => {
     const im = new Image();
     im.onload = () => ok(im);
@@ -24,7 +24,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function pixels(im: HTMLImageElement): ImageData {
+export function pixels(im: HTMLImageElement): ImageData {
   const c = document.createElement('canvas');
   c.width = im.width;
   c.height = im.height;
@@ -70,6 +70,30 @@ function paint(d: Uint8ClampedArray, m: Uint8ClampedArray, ch: 0 | 1, ramp: stri
     d[i + 1] = c[1];
     d[i + 2] = c[2];
   }
+}
+
+/** Paint a whole drawing (the hair of a layered character) with `ramp`, by lightness; its outline stays. */
+export function repaint(data: ImageData, ramp: string[]): ImageData {
+  const d = data.data;
+  const m = new Uint8ClampedArray(d.length);
+  for (let i = 0; i < d.length; i += 4) {
+    const rgb = ((d[i] ?? 0) << 16) | ((d[i + 1] ?? 0) << 8) | (d[i + 2] ?? 0);
+    if ((d[i + 3] ?? 0) < 128 || OUTLINES.includes(rgb)) continue;
+    m[i] = 255;
+    m[i + 3] = 255;
+  }
+  paint(d, m, 0, ramp);
+  return data;
+}
+/** The outlines of the art (docs/ARTE.md §0): around a figure and inside it. */
+const OUTLINES = [0x1c1830, 0x0b0d17];
+
+/** Paint the weapon's parts (its mask) in the materials of `make`, where they are not those it is drawn in. */
+export function paintMake(data: ImageData, mask: ImageData, make: Make, drawn: Make): ImageData {
+  if (make.blade !== drawn.blade) paint(data.data, mask.data, 0, BLADES[make.blade].ramp);
+  if (make.hilt !== drawn.hilt) paint(data.data, mask.data, 1, HILTS[make.hilt].ramp);
+  if (make.charm !== undefined) glow(data.data, mask.data, data.width, data.height, CHARMS[make.charm].glow);
+  return data;
 }
 
 /** The enchantment's glow: the blade's dark outline turns its colour, and a soft halo lies just outside it. */
@@ -121,13 +145,7 @@ export function lookCanvas(sprite: string, weapon: WeaponKind, make: Make): HTML
   const im = images.get(sprite);
   const mask = masks.get(sprite);
   if (im === undefined || mask === undefined) return null;
-  const data = pixels(im);
-  const d = data.data;
-  const m = mask.data;
-  const drawn = DRAWN[weapon];
-  if (make.blade !== drawn.blade) paint(d, m, 0, BLADES[make.blade].ramp);
-  if (make.hilt !== drawn.hilt) paint(d, m, 1, HILTS[make.hilt].ramp);
-  if (make.charm !== undefined) glow(d, m, data.width, data.height, CHARMS[make.charm].glow);
+  const data = paintMake(pixels(im), mask, make, DRAWN[weapon]);
   const c = document.createElement('canvas');
   c.width = data.width;
   c.height = data.height;
