@@ -6,9 +6,10 @@ import { ALL_FOES } from '@/data/biomes';
 import type { WeaponKind } from '@/data/weapons';
 import { makeOf, type Make } from '@/data/materials';
 import { lookCanvas, preloadLooks } from './looks';
+import { DOLL_FIG, dollCanvas, dollKey, dollLookOf } from './doll';
 import { statsOf } from '@/sim/stats';
 import { requestMet } from '@/sim/aspirants';
-import type { SimEvent } from '@/sim/types';
+import type { Adventurer, SimEvent } from '@/sim/types';
 import figsJson from '@/assets/figs/figs.json';
 import biomesJson from '@/assets/backdrops/biomes.json';
 import type { Scene } from '@/data/biomes';
@@ -44,6 +45,11 @@ interface FigDef {
   span?: number[];
 }
 const FIGS = figsJson as Record<string, FigDef>;
+
+/** How far an adventurer reaches to each side while standing: by their sheet, or by what a layered one holds. */
+function spanOf(a: Adventurer): number[] {
+  return (a.doll !== undefined ? DOLL_FIG.spans[a.weapon] : FIGS[spriteOf(a)]?.span) ?? SPAN_DEFAULT;
+}
 
 /** The sheet an adventurer is drawn with: their own look (a generic's variant, a unique's drawing), else their
  *  weapon's base look. */
@@ -247,6 +253,39 @@ export async function createStrip(): Promise<StripHandle> {
     return new FigView(def, tex, tint);
   };
 
+  /** A layered character (game/doll), or null while its layers are being put together: it steps in once they are. */
+  const dolls = new Map<string, Texture | 'loading' | 'failed'>();
+  let destroyed = false;
+  const partyFig = (a: Adventurer): FigView | null => {
+    const make = makeOf(a.weapon, a.gear);
+    const layered = dollLookOf(a, make);
+    if (layered !== null) {
+      const key = dollKey(layered);
+      const tex = dolls.get(key);
+      if (tex instanceof Texture) return new FigView(DOLL_FIG, tex);
+      if (tex === undefined) {
+        dolls.set(key, 'loading');
+        dollCanvas(layered).then(
+          (canvas) => {
+            if (destroyed) return;
+            const ready = Texture.from(canvas);
+            ready.source.scaleMode = 'nearest';
+            dolls.set(key, ready);
+            syncParty();
+          },
+          () => {
+            if (destroyed) return;
+            dolls.set(key, 'failed');
+            syncParty();
+          },
+        );
+      }
+      // without its layers, better drawn as its weapon's hero than not at all
+      if (tex !== 'failed') return null;
+    }
+    return heroFig(spriteOf(a), a.weapon, make, HERO_LOOK[a.weapon].tint);
+  };
+
   /** Keep one view per adventurer in the party: new recruits appear, those who left go. */
   const syncParty = (): void => {
     const ids = new Set(session.battle.party.map((a) => a.id));
@@ -257,7 +296,7 @@ export async function createStrip(): Promise<StripHandle> {
     }
     for (const a of session.battle.party) {
       if (heroes.has(a.id)) continue;
-      const v = heroFig(spriteOf(a), a.weapon, makeOf(a.weapon, a.gear), HERO_LOOK[a.weapon].tint);
+      const v = partyFig(a);
       if (v === null) continue;
       heroes.set(a.id, v);
       world.addChild(v.sprite);
@@ -421,7 +460,7 @@ export async function createStrip(): Promise<StripHandle> {
     for (const a of [...b.party.filter((p) => p.row === 'front'), ...b.party.filter((p) => p.row !== 'front')]) {
       const v = heroes.get(a.id);
       if (v === undefined) continue;
-      const [left = 20, right = 20] = FIGS[spriteOf(a)]?.span ?? SPAN_DEFAULT;
+      const [left = 20, right = 20] = spanOf(a);
       if (leftOfPrev !== null) x -= leftOfPrev + right + PARTY_GAP;
       leftOfPrev = left;
       v.sprite.position.set(x, GROUND_Y);
@@ -477,6 +516,7 @@ export async function createStrip(): Promise<StripHandle> {
   return {
     canvas: app.canvas,
     destroy: () => {
+      destroyed = true;
       session.dispose();
       app.destroy(true, { children: true });
     },

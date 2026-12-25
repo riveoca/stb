@@ -1,0 +1,30 @@
+{
+  "group_id": "5e34cb21-db07-4e1d-b173-4f56eb5ac75c",
+  "states": [
+    {
+      "character": {
+        "id": "190aea39-bd17-4572-9591-61b586d751b6",
+        "name": "Idle",
+        "prompt": "the same chibi swordsman as the style image, seen from the side facing right, true side profile with only one eye visible: big head a bit over one third of total height (about 2.7 heads tall), short sturdy body, messy black hair in big spiky locks, blue-grey eye, determined look, black knee-length coat with silver trim and silver shoulder edges, brown belt with a silver buckle, black pants, black boots. One steel longsword held in the FRONT hand, blade low and pointing forward, clearly separated from the body, fully visible. Ready stance, knees slightly bent, both legs visible. Dark blue-black 1px outline, very dark blue-violet shadows, light from the top left, block shading with 3-4 tones per material, near-white highlights on the steel. No background, no ground shadow, no effects, no glow",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 2,
+        "view": "side",
+        "created_at": "2026-12-24T23:03:50.775120+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "east": "Idle/rotations/east.png",
+          "west": "Idle/rotations/west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-24T23:06:52.728130"
+}

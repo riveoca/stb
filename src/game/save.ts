@@ -1,3 +1,4 @@
+import { cleanDoll } from '@/data/doll';
 import type { Item } from '@/data/items';
 import type { Market } from '@/sim/market';
 import type { Adventurer, Aspirant, Fallen, Mats, Mode, Place, Quest } from '@/sim/types';
@@ -65,7 +66,15 @@ export function readSave(store: SaveStore | null = defaultStore()): SaveData | n
   } catch {
     return null;
   }
-  return valid(raw) ? raw : null;
+  if (!valid(raw)) return null;
+  // the pieces of a layered character may have changed since it was saved
+  return {
+    ...raw,
+    party: raw.party.map(({ doll: kept, ...a }) => {
+      const doll = cleanDoll(kept);
+      return doll === undefined ? a : { ...a, doll };
+    }),
+  };
 }
 
 export function clearSave(store: SaveStore | null = defaultStore()): void {

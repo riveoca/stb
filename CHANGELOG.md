@@ -7,6 +7,13 @@ siguen [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Personaje por capas** en la creación: junto a los personajes ya dibujados se puede montar uno eligiendo pelo y su
+  color, ropa, calzado y casco; el cuerpo cambia con el sexo y el arma con la que elijas. Se ve en movimiento antes de
+  empezar (un clic pasa a la siguiente animación) y se guarda con la partida. Los dibujos son **provisionales**: los que
+  faltan están en `docs/SPRITES.md`. Las partidas guardadas y los demás personajes se ven igual que antes.
+
 ### Documentación
 
 - **Línea gráfica** del juego (`docs/ARTE.md` §0): el concepto y las medidas sacados del cazador y la santa, para

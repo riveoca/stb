@@ -146,7 +146,8 @@ Cada piso es un **mundo** con zonas:
 
 ### 4a. Tu personaje
 
-Al empezar creas a **tu personaje** (nombre, aspecto y arma inicial). **Empiezas solo**: el grupo se forma con los
+Al empezar creas a **tu personaje** (nombre, sexo, arma inicial y aspecto: uno de los ya dibujados, o por capas, con
+su pelo, ropa, calzado y casco; ver [SPRITES.md](SPRITES.md)). **Empiezas solo**: el grupo se forma con los
 aspirantes que se unen en el descanso (§4b-bis). Va siempre en el grupo y es el único que no se puede despedir ni
 cambiar. **Si muere, la partida termina** (§4c).
 

@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import figsJson from '@/assets/figs/figs.json';
 import { spriteOf } from '@/game/Strip';
 import { lookUrl } from '@/game/looks';
+import { DOLL_FIG, dollKey, dollUrl, isProvisional, type DollLook } from '@/game/doll';
+import { BOOTS, CLOTHES, DEFAULT_DOLL, HAIR_COLOURS, HAIRS, HELMETS, type Doll, type Piece } from '@/data/doll';
+import { DollPreview } from './DollPreview';
 import { breakDown, createHero, decideOnAspirant, dropJob, forgeArm, forgeArmor, takeJob, type AspirantLine, type ItemLine, type KitLine, type MatLine, type Snapshot, type StatSix } from '@/game/session';
-import type { BladeKey, HiltKey } from '@/data/materials';
+import { DRAWN, type BladeKey, type HiltKey } from '@/data/materials';
 import type { Sex } from '@/sim/types';
 import type { Make } from '@/data/materials';
 import type { WeaponKind } from '@/data/weapons';
@@ -26,12 +29,12 @@ const faces = new Map<string, string>();
 
 /** Cut the head out of the first idle frame: find the drawn pixels, centre on the top quarter's middle, take a
  *  square of about half the figure's height. Kept per sheet and weapon make. */
-async function faceOf(sprite: string, weapon: WeaponKind, make: Make): Promise<string | null> {
-  const key = `${sprite}|${make.blade}|${make.hilt}|${make.charm ?? ''}`;
+async function faceOf(sprite: string, weapon: WeaponKind, make: Make, layered: DollLook | null): Promise<string | null> {
+  const key = layered !== null ? dollKey(layered) : `${sprite}|${make.blade}|${make.hilt}|${make.charm ?? ''}`;
   const known = faces.get(key);
   if (known !== undefined) return known;
-  const url = lookUrl(sprite, weapon, make) ?? sheetUrls[`../assets/figs/${sprite}.png`];
-  const f = FIGS[sprite];
+  const url = layered !== null ? await dollUrl(layered) : (lookUrl(sprite, weapon, make) ?? sheetUrls[`../assets/figs/${sprite}.png`]);
+  const f = layered !== null ? DOLL_FIG : FIGS[sprite];
   if (url === undefined || f === undefined) return null;
   const im = new Image();
   im.src = url;
@@ -77,16 +80,17 @@ async function faceOf(sprite: string, weapon: WeaponKind, make: Make): Promise<s
   return done;
 }
 
-export function Portrait({ weapon, look, make, size, dim = false }: { weapon: string; look?: string; make: Make; size: number; dim?: boolean }): React.JSX.Element {
+export function Portrait({ weapon, look, layered = null, make, size, dim = false }: { weapon: string; look?: string; layered?: DollLook | null; make: Make; size: number; dim?: boolean }): React.JSX.Element {
   const [src, setSrc] = useState<string | null>(null);
   const sprite = spriteOf({ weapon: weapon as WeaponKind, ...(look !== undefined ? { look } : {}) });
+  const layers = layered !== null ? dollKey(layered) : '';
   useEffect(() => {
     let live = true;
-    void faceOf(sprite, weapon as WeaponKind, make).then((u) => live && setSrc(u));
+    void faceOf(sprite, weapon as WeaponKind, make, layered).then((u) => live && setSrc(u));
     return () => {
       live = false;
     };
-  }, [sprite, weapon, make.blade, make.hilt, make.charm]);
+  }, [sprite, weapon, layers, make.blade, make.hilt, make.charm]);
   return (
     <div style={{ width: size, height: size, flex: 'none', background: '#1c1830', boxShadow: `inset 0 0 0 1px ${INK.k5}`, overflow: 'hidden' }}>
       {src !== null && <img src={src} alt="" style={{ width: size, height: size, imageRendering: 'pixelated', filter: dim ? 'saturate(0.6)' : undefined }} />}
@@ -243,7 +247,7 @@ export function InventoryPanel({ game, onClose, onStats }: { game: Snapshot; onC
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {game.kit.map((m) => (
             <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-              <Portrait weapon={m.weapon} {...(m.look !== undefined ? { look: m.look } : {})} make={m.make} size={SLOT} />
+              <Portrait weapon={m.weapon} {...(m.look !== undefined ? { look: m.look } : {})} layered={m.layered} make={m.make} size={SLOT} />
               <span style={{ width: 64, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: INK.goldHi }}>
                 {m.name} <span style={{ color: INK.k6 }}>{m.level}</span>
               </span>
@@ -415,6 +419,7 @@ export interface StatsSubject {
   level: number;
   weapon: string;
   look?: string;
+  layered?: DollLook | null;
   make: Make;
   six: StatSix;
   /** A line under the name (a unique's epithet, the skill…). */
@@ -432,7 +437,7 @@ export function StatsPanel({ who, game, onClose }: { who: StatsSubject; game: Sn
     <Frame title={who.name} onClose={onClose} width={300}>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, width: 92 }}>
-          <Portrait weapon={who.weapon} {...(who.look !== undefined ? { look: who.look } : {})} make={who.make} size={48} />
+          <Portrait weapon={who.weapon} {...(who.look !== undefined ? { look: who.look } : {})} layered={who.layered ?? null} make={who.make} size={48} />
           <span style={{ color: INK.k8 }}>nivel {who.level}</span>
           {who.sub !== '' && <span style={{ color: INK.gold, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{who.sub}</span>}
           <span style={{ color: INK.k6 }} title="La línea discontinua es la media del grupo">
@@ -660,72 +665,116 @@ export function ForgePanel({ game, onClose }: { game: Snapshot; onClose: () => v
 
 // ── Making your character ──────────────────────────────────────────────────────────────────────────────────────────
 
+/** One kind of piece: its name and arrows to go through what there is. */
+function Picker({ label, list, value, onPick }: { label: string; list: Piece[]; value: string; onPick: (key: string) => void }): React.JSX.Element {
+  const at = Math.max(0, list.findIndex((p) => p.key === value));
+  const go = (by: number): void => onPick(list[(at + by + list.length) % list.length]!.key);
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+      <span style={{ color: INK.k6, width: 56, flex: 'none' }}>{label}</span>
+      <button type="button" className="stb-key small" aria-label={`${label}: anterior`} onClick={() => go(-1)}>
+        ‹
+      </button>
+      <span style={{ width: 62, textAlign: 'center', color: INK.k9 }}>{list[at]?.name}</span>
+      <button type="button" className="stb-key small" aria-label={`${label}: siguiente`} onClick={() => go(1)}>
+        ›
+      </button>
+    </span>
+  );
+}
+
 export function HeroMaker({ game }: { game: Snapshot }): React.JSX.Element {
   const m = game.maker;
   const [name, setName] = useState(m.last.name);
   const [sex, setSex] = useState<Sex>(m.last.sex);
   const [weapon, setWeapon] = useState<WeaponKind>(m.last.weapon);
   const [look, setLook] = useState<string | undefined>(m.last.look);
+  /** Drawn by layers, or with one of the whole drawings; the pieces are kept while going back and forth. */
+  const [byLayers, setByLayers] = useState(m.last.doll !== undefined);
+  const [doll, setDoll] = useState<Doll>(m.last.doll ?? DEFAULT_DOLL);
   const looks = m.weapons.find((w) => w.kind === weapon)?.looks ?? [];
   const chosen = look !== undefined && looks.some((l) => l.look === look) ? look : looks[0]?.look;
   const plain = { blade: 'acero', hilt: 'cuero' } as Make;
+  // as they will start: with the weapon as it is drawn
+  const layered: DollLook | null = byLayers ? { doll, sex, weapon, make: DRAWN[weapon] } : null;
+  const piece = (kind: keyof Doll) => (key: string): void => setDoll({ ...doll, [kind]: key });
   const row: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' };
   const label: React.CSSProperties = { color: INK.goldHi, width: 56, flex: 'none' };
+  const wide: React.CSSProperties = { width: 'auto', padding: '0 4px' };
   return (
-    <div style={{ position: 'absolute', left: 0, right: 0, top: 4, display: 'flex', justifyContent: 'center' }}>
-      <div className="stb-hud" style={{ ...panel, width: 'min(760px, 100%)', maxHeight: 156, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <span style={{ font: "24px/20px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}` }}>Crea tu personaje</span>
-        <div style={row}>
-          <span style={label}>Nombre</span>
-          <input
-            value={name}
-            maxLength={m.nameMax}
-            onChange={(e) => setName(e.target.value)}
-            style={{ font: "20px/16px 'Jersey 10', monospace", color: INK.k9, background: '#151a2b', border: 0, boxShadow: `inset 0 0 0 1px ${INK.k5}`, padding: '1px 4px', width: 140 }}
-          />
-          {(['hombre', 'mujer'] as const).map((s) => (
-            <button key={s} type="button" className={`stb-key small${sex === s ? ' gold' : ''}`} style={{ width: 'auto', padding: '0 4px' }} onClick={() => setSex(s)}>
-              {s === 'hombre' ? 'Hombre' : 'Mujer'}
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 2, display: 'flex', justifyContent: 'center' }}>
+      <div className="stb-hud" style={{ ...panel, width: '100%', maxHeight: 156, overflow: 'hidden', display: 'flex', gap: 6 }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div style={row}>
+            <span style={{ font: "24px/20px 'Jacquard 12', serif", color: INK.goldHi, textShadow: `1px 1px 0 ${INK.k0}`, marginRight: 4 }}>Crea tu personaje</span>
+            <input
+              value={name}
+              maxLength={m.nameMax}
+              aria-label="Nombre"
+              onChange={(e) => setName(e.target.value)}
+              style={{ font: "20px/16px 'Jersey 10', monospace", color: INK.k9, background: '#151a2b', border: 0, boxShadow: `inset 0 0 0 1px ${INK.k5}`, padding: '1px 4px', width: 110 }}
+            />
+            {(['hombre', 'mujer'] as const).map((s) => (
+              <button key={s} type="button" className={`stb-key small${sex === s ? ' gold' : ''}`} style={wide} onClick={() => setSex(s)}>
+                {s === 'hombre' ? 'Hombre' : 'Mujer'}
+              </button>
+            ))}
+          </div>
+          <div style={{ ...row, gap: 3 }}>
+            {m.weapons.map((w) => (
+              <button
+                key={w.kind}
+                type="button"
+                title={w.name}
+                onClick={() => {
+                  setWeapon(w.kind);
+                  setLook(undefined);
+                }}
+                style={{ all: 'unset', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3, padding: '0 3px 0 0', boxShadow: `inset 0 0 0 1px ${weapon === w.kind ? INK.goldHi : '#303c55'}`, background: weapon === w.kind ? '#3a2a40' : '#151a2b' }}
+              >
+                <Portrait weapon={w.kind} make={plain} size={20} />
+                {w.name}
+              </button>
+            ))}
+          </div>
+          <div style={row}>
+            <span style={label}>Aspecto</span>
+            <button type="button" className={`stb-key small${byLayers ? '' : ' gold'}`} style={wide} title="Los personajes ya dibujados, enteros (el sexo no los cambia)" onClick={() => setByLayers(false)}>
+              Dibujado
             </button>
-          ))}
-        </div>
-        <div style={row}>
-          <span style={label}>Arma</span>
-          {m.weapons.map((w) => (
-            <button
-              key={w.kind}
-              type="button"
-              title={w.name}
-              onClick={() => {
-                setWeapon(w.kind);
-                setLook(undefined);
-              }}
-              style={{ all: 'unset', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3, padding: '0 3px 0 0', boxShadow: `inset 0 0 0 1px ${weapon === w.kind ? INK.goldHi : '#303c55'}`, background: weapon === w.kind ? '#3a2a40' : '#151a2b' }}
-            >
-              <Portrait weapon={w.kind} make={plain} size={20} />
-              {w.name}
+            <button type="button" className={`stb-key small${byLayers ? ' gold' : ''}`} style={wide} title="Cuerpo, pelo, ropa, calzado, casco y arma por separado" onClick={() => setByLayers(true)}>
+              Por capas
             </button>
-          ))}
+          </div>
+          {byLayers ? (
+            <div style={{ ...row, gap: '2px 10px' }}>
+              <Picker label="Pelo" list={HAIRS} value={doll.hair} onPick={piece('hair')} />
+              <Picker label="Color" list={HAIR_COLOURS} value={doll.hairColour} onPick={piece('hairColour')} />
+              <Picker label="Ropa" list={CLOTHES} value={doll.clothes} onPick={piece('clothes')} />
+              <Picker label="Calzado" list={BOOTS} value={doll.boots} onPick={piece('boots')} />
+              <Picker label="Casco" list={HELMETS} value={doll.helmet} onPick={piece('helmet')} />
+            </div>
+          ) : (
+            <div style={row}>
+              {looks.map((l) => (
+                <button key={l.look} type="button" title={l.name} onClick={() => setLook(l.look)} style={{ all: 'unset', cursor: 'pointer', boxShadow: chosen === l.look ? `0 0 0 1px ${INK.goldHi}` : undefined }}>
+                  <Portrait weapon={weapon} look={l.look} make={plain} size={22} />
+                </button>
+              ))}
+              <span style={{ color: INK.k6 }}>{looks.find((l) => l.look === chosen)?.name ?? ''}</span>
+            </div>
+          )}
         </div>
-        <div style={row}>
-          <span style={label}>Aspecto</span>
-          {looks.map((l) => (
-            <button key={l.look} type="button" title={l.name} onClick={() => setLook(l.look)} style={{ all: 'unset', cursor: 'pointer', boxShadow: chosen === l.look ? `0 0 0 1px ${INK.goldHi}` : undefined }}>
-              <Portrait weapon={weapon} look={l.look} make={plain} size={22} />
-            </button>
-          ))}
-          <span style={{ color: INK.k6 }}>{looks.find((l) => l.look === chosen)?.name ?? ''}</span>
-        </div>
-        <div style={row}>
+        <div style={{ width: 120, flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <DollPreview sprite={chosen ?? spriteOf({ weapon })} layered={layered} provisional={layered !== null && isProvisional(layered)} />
           <button
             type="button"
             className="stb-key small gold"
             style={{ width: 'auto', padding: '0 8px' }}
-            onClick={() => createHero({ name: name.trim() || 'Tú', sex, weapon, ...(chosen !== undefined && chosen !== looks[0]?.look ? { look: chosen } : {}) })}
+            onClick={() => createHero({ name: name.trim() || 'Tú', sex, weapon, ...(byLayers ? { doll } : chosen !== undefined && chosen !== looks[0]?.look ? { look: chosen } : {}) })}
           >
             Empezar
           </button>
-          <span style={{ color: INK.k6 }}>Pelo, ropa y cuerpo por sexo llegarán poco a poco.</span>
         </div>
       </div>
     </div>
